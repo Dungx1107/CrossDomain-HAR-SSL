@@ -51,7 +51,7 @@ parser.add_argument("--pretrain_tag", type=str, default="",
 parser.add_argument("--epochs", type=int, default=40)
 parser.add_argument("--batch_size", type=int, default=16)
 parser.add_argument("--seeds", nargs="+", type=int, default=[42, 100, 2024, 7, 99])
-parser.add_argument("--k_shots", nargs="+", type=int, default=[10, 30, 50, 100, 150, 200])
+parser.add_argument("--k_shots", nargs="+", type=int, default=[10, 30, 50, 80, 100, 120, 150])
 parser.add_argument("--pairs", nargs="+", type=str, required=True, help="e.g., motionsense:uci_har")
 args = parser.parse_args()
 

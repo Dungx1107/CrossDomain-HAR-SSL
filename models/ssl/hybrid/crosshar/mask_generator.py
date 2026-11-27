@@ -9,7 +9,11 @@ class SegmentMaskGenerator(nn.Module):
     Hỗ trợ cả dạng 3D (B, C, L) cho 1D-CNN và 4D (B, C, L, 1) cho 2D-CNN.
     """
 
-    def __init__(self, mask_ratio: float = 0.15, max_segment_len: int = 16, min_segment_len: int = 4):
+    def __init__(self,
+                 mask_ratio: float = 0.15,
+                 max_segment_len: int = 16,
+                 min_segment_len: int = 4
+                 ):
         super().__init__()
         self.mask_ratio = mask_ratio
         self.max_segment_len = max_segment_len

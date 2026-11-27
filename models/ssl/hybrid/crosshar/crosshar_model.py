@@ -165,7 +165,13 @@ class CrossHARPretrainModel(nn.Module):
             mask = mask.expand(-1, x_raw.shape[1], -1)
 
         x_masked = x_raw.clone()
-        x_masked[mask] = 0.0
+
+        # Chia vùng mask thành 2 nhóm: 80% zero, 20% giữ gốc (mask_prob = 0.8)
+        rand = torch.rand((x_raw.size(0), 1, x_raw.size(-1)), device=x_raw.device)
+        zero_region = mask & (rand < 0.8)  # 80% → zero
+        # 20% còn lại: keep_mask = mask & (rand >= 0.8) → giữ nguyên giá trị gốc
+
+        x_masked[zero_region] = 0.0
 
         z = self.encoder(x_masked)
         x_recon = self.decoder(z)
