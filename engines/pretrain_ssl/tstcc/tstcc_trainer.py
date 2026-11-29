@@ -21,6 +21,7 @@ from torch.optim import AdamW
 
 from datasets.contrastive_dataset import ContrastiveDatasetWrapper
 from models.ssl.tstcc.ts_tcc_model import TSTCCModel
+from models.ssl.tstcc.augmentations import build_augmentation
 from models.encoders.builder import build_encoder
 from config.methods.tstcc_config import TSTCCConfig
 from utils.hardware import print_gpu_status
@@ -37,9 +38,11 @@ METHOD_NAME = "tstcc"  # checkpoints/ssl_pretrain/tstcc/<dataset>/<backbone>_<ta
 # HELPERS — SETUP
 # =============================================================================
 
-def _build_loader(data_path, batch_size: int, num_workers: int, device: str) -> DataLoader:
-    """Tạo DataLoader cho cặp view (weak, strong) của TS-TCC."""
-    dataset = ContrastiveDatasetWrapper(data_path)
+def _build_loader(
+        data_path, batch_size: int, num_workers: int, device: str, aug_pipeline=None
+) -> DataLoader:
+    """Tạo DataLoader cho cặp view (weak, strong|fft) của TS-TCC."""
+    dataset = ContrastiveDatasetWrapper(data_path, aug_pipeline=aug_pipeline)
     use_workers = num_workers if torch.cuda.is_available() else 0
     return DataLoader(
         dataset,
@@ -74,6 +77,9 @@ def _build_ssl_model(
         tc_mlp_dim=TSTCCConfig.TC_MLP_DIM,
         tc_type=tc_type,
         tc_lstm_layers=TSTCCConfig.TC_LSTM_LAYERS,
+        tc_dec_depth=TSTCCConfig.TC_DEC_DEPTH,
+        tc_dropout=TSTCCConfig.TC_DROPOUT,
+        tc_pos_enc=TSTCCConfig.TC_USE_POS_ENC,
     ).to(device)
 
 
@@ -131,6 +137,9 @@ def train_tstcc_encoder(
         num_workers: int = 2,
         tag: str = "",
         tc_type: str = TSTCCConfig.TC_TYPE,
+        aug_mode: str = "original",
+        fft_max_seg: int = TSTCCConfig.FFT_MAX_SEG,
+        fft_alpha: float = TSTCCConfig.FFT_ALPHA,
 ) -> None:
     # ---- Đường dẫn: checkpoints/ssl_pretrain/tstcc/<dataset>/<backbone>_<tag>/ ----
     target_dir = ssl_checkpoint_dir(get_output_root(), METHOD_NAME, dataset_name, backbone_type, tag=tag)
@@ -139,7 +148,12 @@ def train_tstcc_encoder(
     checkpoint_path = target_dir / checkpoint_name
 
     # ---- 1. Dữ liệu + 2. Model ----
-    loader = _build_loader(data_path, batch_size, num_workers, device)
+    aug_pipeline = build_augmentation(
+        aug_mode, max_seg=fft_max_seg, alpha=fft_alpha,
+        scale_loc=TSTCCConfig.FFT_SCALE_LOC, scale_sigma=TSTCCConfig.FFT_SCALE_SIGMA,
+        jitter_ratio=TSTCCConfig.WEAK_JITTER_SIGMA,
+    )
+    loader = _build_loader(data_path, batch_size, num_workers, device, aug_pipeline)
     total_samples = len(loader.dataset)
     ssl_model = _build_ssl_model(
         model, backbone_type, in_channels, feature_dim, temperature, device, tc_type
@@ -154,6 +168,8 @@ def train_tstcc_encoder(
             weight_decay=weight_decay, epochs=epochs, num_workers=num_workers,
             target_dir=target_dir, checkpoint_name=checkpoint_name,
             device=device,
+            extra={"aug_mode": aug_mode, "fft_max_seg": fft_max_seg, "fft_alpha": fft_alpha,
+                   "tc_type": tc_type},
         ),
         target_dir / "config.json",
     )
@@ -161,7 +177,8 @@ def train_tstcc_encoder(
         {"tc_type": tc_type, "timesteps": TSTCCConfig.TIMESTEPS,
          "tc_hidden_dim": TSTCCConfig.TC_HIDDEN_DIM, "tc_lstm_layers": TSTCCConfig.TC_LSTM_LAYERS,
          "tc_depth": TSTCCConfig.TC_DEPTH, "tc_heads": TSTCCConfig.TC_HEADS,
-         "tc_mlp_dim": TSTCCConfig.TC_MLP_DIM},
+         "tc_mlp_dim": TSTCCConfig.TC_MLP_DIM, "tc_dec_depth": TSTCCConfig.TC_DEC_DEPTH,
+         "tc_dropout": TSTCCConfig.TC_DROPOUT, "tc_pos_enc": TSTCCConfig.TC_USE_POS_ENC},
         target_dir / "tc_config.json",
     )
     optimizer = AdamW(ssl_model.parameters(), lr=learning_rate, weight_decay=weight_decay)

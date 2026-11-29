@@ -45,14 +45,14 @@ parser.add_argument("--freeze_modes", nargs="+", type=str, default=["full", "par
                     help="Các chế độ chạy: 'full', 'none', 'partial' (mặc định 1 block), hoặc 'partial:N' (mở N block)")
 parser.add_argument("--method", type=str, default="tstcc", choices=["tstcc", "swav", "crosshar", "tstcc_swav"])
 parser.add_argument("--backbone", type=str, default="standard",
-                    choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm", "cnn_lstm_il"])
+                    choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm", "cnn_lstm_il", "tstcc_lstm"])
 parser.add_argument("--pretrain_tag", type=str, default="",
                     help="Tag của checkpoint pretrain (vd 'bs64', 'bs128'). Rỗng = không tag.")
 parser.add_argument("--epochs", type=int, default=40)
 parser.add_argument("--batch_size", type=int, default=16)
 parser.add_argument("--seeds", nargs="+", type=int, default=[42, 100, 2024, 7, 99])
 parser.add_argument("--k_shots", nargs="+", type=int, default=[10, 30, 50, 80, 100, 120, 150])
-parser.add_argument("--pairs", nargs="+", type=str, required=True, help="e.g., motionsense:uci_har")
+parser.add_argument("--pairs", nargs="+", type=str, required=True, help="e.g., motion_sense:uci_har")
 args = parser.parse_args()
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
@@ -162,3 +162,13 @@ if __name__ == "__main__":
 #   --seeds 42 100 2024 7 99 \
 #   --batch_size 16 \
 #   --freeze_modes full partial:2 none
+
+# --- Ví dụ: 12 cặp chuyển giao cho TS-TCC + 3 cải tiến (Zou et al. 2022), xem scripts/run_tstcc_lct_all.sh ---
+# uv run python scripts/03_cross_domain/run_few_shot.py \
+#   --pairs uci_har:motion_sense uci_har:hhar_phone uci_har:hhar_watch \
+#           motion_sense:uci_har motion_sense:hhar_phone motion_sense:hhar_watch \
+#           hhar_phone:uci_har hhar_phone:motion_sense hhar_phone:hhar_watch \
+#           hhar_watch:uci_har hhar_watch:motion_sense hhar_watch:hhar_phone \
+#   --method tstcc --backbone tstcc_lstm --pretrain_tag bs128_ep100_tcct_fft \
+#   --k_shots 10 30 50 100 120 --epochs 40 --seeds 42 100 2024 7 99 \
+#   --batch_size 16 --freeze_modes full partial:2 none

@@ -10,7 +10,7 @@ Mọi thứ liên quan đến GHI / IN kết quả của quá trình pretrain TS
 import csv
 import json
 from pathlib import Path
-from typing import Any, Dict, List, Union
+from typing import Any, Dict, List, Optional, Union
 
 import torch
 
@@ -33,9 +33,10 @@ def build_config(
         data_path, total_samples, in_channels, seq_len, backbone_type,
         feature_dim, temperature, batch_size, learning_rate, weight_decay,
         epochs, num_workers, target_dir, checkpoint_name, device,
+        extra: Optional[Dict[str, Any]] = None,
 ) -> dict:
     """Tạo dict config đầy đủ để tái lập + audit."""
-    return {
+    cfg = {
         "data_path": str(data_path),
         "total_samples": total_samples,
         "in_channels": in_channels,
@@ -61,6 +62,9 @@ def build_config(
         "device": device,
         "torch_version": torch.__version__,
     }
+    if extra:
+        cfg.update(extra)
+    return cfg
 
 
 def save_history_csv(history: List[Dict[str, Any]], path: Union[str, Path]) -> None:

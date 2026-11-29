@@ -32,6 +32,7 @@ import torch.nn as nn
 from models.encoders.tstcc_encoder import TSTCCEncoder
 from models.ssl.tstcc.tc import TC
 from models.ssl.tstcc.tc_lstm import TCLSTM
+from models.ssl.tstcc.tc_contrastive import TCContrastiveTransformer
 from losses.nt_xent import NTXentLoss
 
 
@@ -58,6 +59,9 @@ class TSTCCModel(nn.Module):
         temperature: float = 0.2,
         tc_type: str = "transformer",
         tc_lstm_layers: int = 1,
+        tc_dec_depth: int = 4,
+        tc_dropout: float = 0.1,
+        tc_pos_enc: bool = True,
     ):
         """
         Args:
@@ -72,8 +76,12 @@ class TSTCCModel(nn.Module):
             lambda1       : Trọng số L_TC (1.0 theo bài báo).
             lambda2       : Trọng số L_CC (0.7 theo bài báo).
             temperature   : Nhiệt độ NT-Xent (0.2 theo bài báo).
-            tc_type       : 'transformer' (gốc) | 'lstm' (thay Seq_Transformer bằng LSTM).
+            tc_type       : 'transformer' (gốc) | 'lstm' (thay Seq_Transformer bằng LSTM)
+                            | 'contrastive_transformer' (Encoder-Decoder xuyên 2 view, Zou et al. 2022).
             tc_lstm_layers: Số lớp LSTM khi tc_type='lstm' (tc_depth/heads/mlp_dim bị bỏ qua).
+            tc_dec_depth  : Số lớp Decoder khi tc_type='contrastive_transformer'.
+            tc_dropout    : Dropout Transformer khi tc_type='contrastive_transformer'.
+            tc_pos_enc    : Positional encoding khi tc_type='contrastive_transformer'.
         """
         super().__init__()
 
@@ -107,8 +115,22 @@ class TSTCCModel(nn.Module):
                 hidden_dim=tc_hidden_dim,
                 num_layers=tc_lstm_layers,
             )
+        elif tc_type == "contrastive_transformer":
+            self.tc = TCContrastiveTransformer(
+                final_out_channels=feature_dim,
+                timesteps=timesteps,
+                hidden_dim=tc_hidden_dim,
+                depth=tc_depth,
+                dec_depth=tc_dec_depth,
+                heads=tc_heads,
+                mlp_dim=tc_mlp_dim,
+                dropout=tc_dropout,
+                use_pos_enc=tc_pos_enc,
+            )
         else:
-            raise ValueError(f"tc_type không hợp lệ: '{tc_type}' (chọn 'transformer' | 'lstm')")
+            raise ValueError(
+                f"tc_type không hợp lệ: '{tc_type}' (chọn 'transformer' | 'lstm' | 'contrastive_transformer')"
+            )
 
         # 3. Contextual Contrasting
         self.nt_xent = NTXentLoss(temperature=temperature)

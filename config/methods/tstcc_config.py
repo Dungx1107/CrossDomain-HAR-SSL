@@ -23,6 +23,18 @@ class TSTCCConfig:
     LEARNING_RATE = 3e-4  # Tốc độ học, điều chỉnh độ lớn bước cập nhật trọng số.
     WEIGHT_DECAY = 3e-4  # Hệ số điều chuẩn L2 giúp hạn chế overfitting.
     GRAD_CLIP_MAX_NORM = 2.0  # Clip norm gradient chống bùng nổ gradient, giúp train ổn định
+
+    # 5. FFT Augmentation (Zou et al., 2022) - dùng khi --aug fft
+    FFT_MAX_SEG = 8  # Số đoạn tối đa của permutation (bài báo: HAR=8, SleepEDF=12, Epilepsy=5).
+    FFT_ALPHA = 0.5  # Tham số alpha của Beta(alpha, alpha) cho warp tần số (HAR=0.5, Epilepsy=1).
+    FFT_SCALE_LOC = 2.0  # Trung bình hệ số scale phổ (bài báo: scaling ratio = 2).
+    FFT_SCALE_SIGMA = 1.1  # Độ lệch chuẩn hệ số scale phổ (cùng TS-TCC scaling).
+    WEAK_JITTER_SIGMA = 0.8  # Nhiễu Gauss của view weak ở chế độ fft (bài báo: weak chỉ có nhiễu Gauss).
+
+    # 6. Contrastive Transformer TC (Zou et al., 2022) - dùng khi tc_type='contrastive_transformer'
+    TC_DEC_DEPTH = 4  # Số lớp Transformer Decoder (Encoder dùng TC_DEPTH).
+    TC_DROPOUT = 0.1  # Dropout trong các lớp Transformer của TC mới.
+    TC_USE_POS_ENC = True  # Cộng positional encoding sinusoid trong TC mới.
 # =============================================================================
 # CÁCH DÙNG
 # =============================================================================

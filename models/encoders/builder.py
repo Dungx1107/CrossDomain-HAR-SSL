@@ -9,6 +9,7 @@ from models.encoders.cnn1d import StandardSensorEncoder1D
 from models.encoders.tstcc_encoder import TSTCCEncoder
 from models.encoders.cnn_lstm import CNNLSTMEncoder
 from models.encoders.cnn_lstm_interleaved import InterleavedCNNLSTMEncoder
+from models.encoders.tstcc_lstm_encoder import TSTCCLSTMEncoder
 
 
 def build_encoder(
@@ -16,7 +17,7 @@ def build_encoder(
         in_channels: int = 6) -> nn.Module:
     """
     Args:
-        backbone_type: 'standard' | 'tstcc' | 'vit_1d' | 'cnn_transformer' | 'cnn_lstm' | 'cnn_lstm_il'
+        backbone_type: 'standard' | 'tstcc' | 'vit_1d' | 'cnn_transformer' | 'cnn_lstm' | 'cnn_lstm_il' | 'tstcc_lstm'
         in_channels: Số kênh cảm biến (mặc định là 6)
     """
     if backbone_type == "standard":
@@ -69,14 +70,22 @@ def build_encoder(
             lstm_residual=False
         )
 
+    elif backbone_type == "tstcc_lstm":
+        # 3 khối conv gốc của TS-TCC + 1 LSTM một chiều sau mỗi khối (Zou et al., 2022)
+        return TSTCCLSTMEncoder(
+            in_channels=in_channels,
+            feature_dim=128,
+            dropout=0.35
+        )
+
     else:
         raise ValueError(
             f"❌ Không hỗ trợ backbone_type='{backbone_type}'. "
-            f"Lựa chọn hợp lệ: ['standard', 'tstcc', 'cnn_transformer', 'vit_1d', 'cnn_lstm', 'cnn_lstm_il']"
+            f"Lựa chọn hợp lệ: ['standard', 'tstcc', 'cnn_transformer', 'vit_1d', 'cnn_lstm', 'cnn_lstm_il', 'tstcc_lstm']"
         )
 
 if __name__ =="__main__":
-    for b in ["standard", "tstcc", "cnn_transformer", "vit_1d", "cnn_lstm", "cnn_lstm_il"]:
+    for b in ["standard", "tstcc", "cnn_transformer", "vit_1d", "cnn_lstm", "cnn_lstm_il", "tstcc_lstm"]:
         enc = build_encoder(b, in_channels=6)
         n_params = sum(p.numel() for p in enc.parameters())
         with torch.no_grad():
