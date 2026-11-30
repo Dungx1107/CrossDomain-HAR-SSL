@@ -43,7 +43,7 @@ NUM_COMMON_CLASSES = len(COMMON_CLASS_NAMES)
 parser = argparse.ArgumentParser(description="Few-shot Cross-Domain HAR")
 parser.add_argument("--freeze_modes", nargs="+", type=str, default=["full", "partial:1", "none"],
                     help="Các chế độ chạy: 'full', 'none', 'partial' (mặc định 1 block), hoặc 'partial:N' (mở N block)")
-parser.add_argument("--method", type=str, default="tstcc", choices=["tstcc", "swav", "crosshar", "tstcc_swav"])
+parser.add_argument("--method", type=str, default="tstcc", choices=["tstcc", "swav", "crosshar", "tstcc_swav", "pcl"])
 parser.add_argument("--backbone", type=str, default="standard",
                     choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm", "cnn_lstm_il", "tstcc_lstm"])
 parser.add_argument("--pretrain_tag", type=str, default="",
