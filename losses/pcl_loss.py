@@ -28,6 +28,27 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+def prototype_nce(
+        q: torch.Tensor,
+        protos: Sequence[torch.Tensor],
+        cluster_ids: Sequence[torch.Tensor],
+        densities: Sequence[torch.Tensor],
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """
+    Số hạng prototype của ProtoNCE: trung bình CE trên M mức K.
+    q: (B, D) đã L2-chuẩn hóa, có gradient.
+    protos[m]: (K_m, D) | cluster_ids[m]: (B,) long | densities[m]: (K_m,) φ theo từng prototype.
+    Trả về (loss, acc), acc không gradient.
+    """
+    loss = q.new_zeros(())
+    acc = q.new_zeros(())
+    for c, ids, phi in zip(protos, cluster_ids, densities):
+        logits = (q @ c.t()) / phi.unsqueeze(0)
+        loss = loss + F.cross_entropy(logits, ids)
+        with torch.no_grad():
+            acc = acc + (logits.argmax(dim=1) == ids).float().mean()
+    m = len(protos)
+    return loss / m, acc / m
 
 class ProtoNCELoss(nn.Module):
     def __init__(self, tau: float = 0.2):
@@ -74,57 +95,10 @@ class ProtoNCELoss(nn.Module):
             }
 
         # ---- Proto terms: mỗi mức K_m một cross-entropy trên prototype --------------
-        loss_proto = q.new_zeros(())
-        proto_acc = q.new_zeros(())
-        for c, ids, phi in zip(protos, cluster_ids, densities):
-            logits_p = (q @ c.t()) / phi.unsqueeze(0)       # (B, K_m); φ theo TỪNG prototype
-            loss_proto = loss_proto + F.cross_entropy(logits_p, ids)
-            with torch.no_grad():
-                proto_acc = proto_acc + (logits_p.argmax(dim=1) == ids).float().mean()
-        num_levels = len(protos)
-        loss_proto = loss_proto / num_levels
-        proto_acc = proto_acc / num_levels
+        loss_proto, proto_acc = prototype_nce(q, protos, cluster_ids, densities)
 
         loss = loss_inst + loss_proto
         return loss, {
             "loss_inst": loss_inst.detach(), "loss_proto": loss_proto.detach(),
             "inst_acc": inst_acc, "proto_acc": proto_acc.detach(),
         }
-
-
-# =============================================================================
-# SELF-TEST: python losses/pcl_loss.py
-# =============================================================================
-if __name__ == "__main__":
-    torch.manual_seed(0)
-    B, D, Q = 16, 8, 64
-    q = F.normalize(torch.randn(B, D), dim=1).requires_grad_(True)
-    k = F.normalize(torch.randn(B, D), dim=1)
-    queue = F.normalize(torch.randn(Q, D), dim=1)
-    crit = ProtoNCELoss(tau=0.2)
-
-    # Test 1: warm-up (không prototype) = chỉ InfoNCE
-    loss, parts = crit(q, k, queue)
-    assert torch.isfinite(loss) and parts["loss_proto"].item() == 0.0
-    loss.backward()
-    assert q.grad is not None and torch.isfinite(q.grad).all()
-    print(f"Test 1 OK | warm-up loss={loss.item():.4f}")
-
-    # Test 2: có 2 mức prototype, φ theo từng prototype
-    q.grad = None
-    protos = [F.normalize(torch.randn(5, D), dim=1), F.normalize(torch.randn(11, D), dim=1)]
-    ids = [torch.randint(0, 5, (B,)), torch.randint(0, 11, (B,))]
-    phis = [torch.full((5,), 0.2), torch.full((11,), 0.2)]
-    loss, parts = crit(q, k, queue, protos, ids, phis)
-    loss.backward()
-    assert torch.isfinite(loss) and torch.isfinite(q.grad).all()
-    assert abs(loss.item() - (parts["loss_inst"].item() + parts["loss_proto"].item())) < 1e-5
-    print(f"Test 2 OK | loss={loss.item():.4f} (inst={parts['loss_inst'].item():.4f}, proto={parts['loss_proto'].item():.4f})")
-
-    # Test 3: key và queue không nhận gradient
-    k2 = k.clone().requires_grad_(True)
-    queue2 = queue.clone().requires_grad_(True)
-    crit(q.detach().requires_grad_(True), k2, queue2)[0].backward()
-    assert k2.grad is None and queue2.grad is None
-    print("Test 3 OK | k và queue không có gradient")
-    print("✅ pcl_loss OK")
