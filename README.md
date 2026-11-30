@@ -147,12 +147,14 @@ các thí nghiệm chính. Không được trộn checkpoint giữa các backbon
 | `swav` | weak/strong views, prototype, Sinkhorn và swapped prediction | `swav` |
 | `crosshar` | augmentation hoán vị 3D và sequential domain-aware training | `crosshar` |
 | `tstcc_swav` | hybrid TS-TCC + SwAV; có thể bật thêm contextual contrastive loss | `tstcc_swav` |
+| `tstcc_pcl` | hybrid TS-TCC + NT-Xent + ProtoNCE với k-means nhiều mức theo epoch | `tstcc_pcl` |
 
 Thông số TS-TCC mặc định nằm trong
 [`config/methods/tstcc_config.py`](config/methods/tstcc_config.py): 3
 timesteps dự đoán, hidden dimension 64, Transformer depth 4, 4 attention
 heads, temperature 0.2, 60 epoch, batch size 64. Thông số hybrid nằm trong
-[`config/methods/tstcc_swav_config.py`](config/methods/tstcc_swav_config.py).
+[`config/methods/tstcc_swav_config.py`](config/methods/tstcc_swav_config.py)
+và [`config/methods/tstcc_pcl_config.py`](config/methods/tstcc_pcl_config.py).
 
 Tài liệu triển khai chi tiết:
 
@@ -160,6 +162,7 @@ Tài liệu triển khai chi tiết:
 - [`document/ssl_implementation_docs/SwAV_SSL.md`](document/ssl_implementation_docs/SwAV_SSL.md)
 - [`document/ssl_implementation_docs/CROSSHAR.md`](document/ssl_implementation_docs/CROSSHAR.md)
 - [`document/ssl_implementation_docs/TSTCC_SWAV.md`](document/ssl_implementation_docs/TSTCC_SWAV.md)
+- [`document/ssl_implementation_docs/TSTCC_PCL.md`](document/ssl_implementation_docs/TSTCC_PCL.md)
 
 ## 4. Cấu trúc repository
 
@@ -337,6 +340,27 @@ python scripts/02_pretrain_ssl/run_pretrain_tstcc_swav.py \
 Trước khi chạy thật, có thể dùng `--epochs 1 --datasets uci_har` để kiểm tra
 đường dẫn dữ liệu, kích thước tensor và checkpoint.
 
+### 7.5. Hybrid TS-TCC x PCL
+
+Sau khi xử lý blocker `prototype_nce` được ghi trong
+[`TSTCC_PCL.md`](document/ssl_implementation_docs/TSTCC_PCL.md), có thể pretrain
+độc lập trên cả bốn domain:
+
+```bash
+python scripts/02_pretrain_ssl/run_pretrain_tstcc_pcl.py \
+  --datasets uci_har motion_sense hhar_phone hhar_watch \
+  --backbone standard \
+  --epochs 60 \
+  --warmup_epochs 6 \
+  --batch_size 64 \
+  --tag tstcc_pcl_full
+```
+
+Hiện tại `tstcc_pcl_model.py` import `prototype_nce` nhưng symbol này chưa có
+trong `losses/pcl_loss.py`; do đó lệnh chưa chạy được nguyên trạng. Tài liệu
+`TSTCC_PCL.md` mô tả chi tiết phương pháp, lệnh smoke/full benchmark và trạng
+thái cần sửa trước khi chạy.
+
 ## 8. Few-shot cross-domain transfer
 
 `run_few_shot.py` hỗ trợ các protocol:
@@ -371,9 +395,11 @@ python scripts/03_cross_domain/run_few_shot.py \
   --freeze_modes full none
 ```
 
-Các method hợp lệ trong CLI hiện tại là `tstcc`, `swav`, `crosshar` và
-`tstcc_swav`. Backbone hợp lệ là `standard`, `cnn_transformer`, `vit_1d`,
-`tstcc` và `cnn_lstm`.
+Các method hợp lệ trong CLI hiện tại là `tstcc`, `swav`, `crosshar`,
+`tstcc_swav`, `pcl` và `tstcc_pcl`. Tuy nhiên, `tstcc_pcl` hiện có blocker
+import `prototype_nce` như mô tả ở mục 7.5; chưa thể chạy few-shot cho method này
+cho đến khi được xử lý. Backbone hợp lệ là `standard`, `cnn_transformer`,
+`vit_1d`, `tstcc`, `cnn_lstm`, `cnn_lstm_il` và `tstcc_lstm`.
 
 Fraction-based adaptation là pipeline legacy và hiện nhận các method
 `contrastive`, `prototype` hoặc `crosshar`:

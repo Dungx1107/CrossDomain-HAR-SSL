@@ -43,7 +43,7 @@ NUM_COMMON_CLASSES = len(COMMON_CLASS_NAMES)
 parser = argparse.ArgumentParser(description="Few-shot Cross-Domain HAR")
 parser.add_argument("--freeze_modes", nargs="+", type=str, default=["full", "partial:1", "none"],
                     help="Các chế độ chạy: 'full', 'none', 'partial' (mặc định 1 block), hoặc 'partial:N' (mở N block)")
-parser.add_argument("--method", type=str, default="tstcc", choices=["tstcc", "swav", "crosshar", "tstcc_swav", "pcl"])
+parser.add_argument("--method", type=str, default="tstcc", choices=["tstcc", "swav", "crosshar", "tstcc_swav", "pcl", "tstcc_pcl"])
 parser.add_argument("--backbone", type=str, default="standard",
                     choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm", "cnn_lstm_il", "tstcc_lstm"])
 parser.add_argument("--pretrain_tag", type=str, default="",
@@ -157,11 +157,11 @@ if __name__ == "__main__":
 #   --pairs "uci_har:hhar_phone" "uci_har:hhar_watch" "motion_sense:hhar_phone" "motion_sense:hhar_watch" "hhar_phone:motion_sense" "hhar_watch:uci_har" \
 #   --method tstcc \
 #   --backbone standard \
-#   --k_shots 10 30 50 100 120 \
+#   --k_shots 10 30 50 80 100 120 150 \
 #   --epochs 40 \
 #   --seeds 42 100 2024 7 99 \
 #   --batch_size 16 \
-#   --freeze_modes full partial:2 none
+#   --freeze_modes full none
 
 # --- Ví dụ: 12 cặp chuyển giao cho TS-TCC + 3 cải tiến (Zou et al. 2022), xem scripts/run_tstcc_lct_all.sh ---
 # uv run python scripts/03_cross_domain/run_few_shot.py \
@@ -170,5 +170,5 @@ if __name__ == "__main__":
 #           hhar_phone:uci_har hhar_phone:motion_sense hhar_phone:hhar_watch \
 #           hhar_watch:uci_har hhar_watch:motion_sense hhar_watch:hhar_phone \
 #   --method tstcc --backbone tstcc_lstm --pretrain_tag bs128_ep100_tcct_fft \
-#   --k_shots 10 30 50 100 120 --epochs 40 --seeds 42 100 2024 7 99 \
-#   --batch_size 16 --freeze_modes full partial:2 none
+#   --k_shots 10 30 50 80 100 120 150 --epochs 40 --seeds 42 100 2024 7 99 \
+#   --batch_size 16 --freeze_modes full none

@@ -305,17 +305,15 @@ python scripts/02_pretrain_ssl/run_pretrain_pcl.py \
   --backbone standard \
   --epochs 2 \
   --warmup_epochs 1 \
-  --batch_size 32 \
+  --batch_size 64 \
   --queue_size 128 \
   --num_clusters 2 \
-  --num_workers 0 \
-  --tag pcl_smoke
+  --num_workers 0 
 
 python scripts/03_cross_domain/run_few_shot.py \
   --pairs uci_har:motion_sense \
   --method pcl \
   --backbone standard \
-  --pretrain_tag pcl_smoke \
   --k_shots 2 \
   --epochs 1 \
   --batch_size 10 \
@@ -337,7 +335,6 @@ python scripts/02_pretrain_ssl/run_pretrain_pcl.py \
   --epochs 60 \
   --batch_size 64 \
   --warmup_epochs 6 \
-  --tag pcl_full
 
 python scripts/03_cross_domain/run_few_shot.py \
   --pairs \
@@ -347,12 +344,11 @@ python scripts/03_cross_domain/run_few_shot.py \
     hhar_watch:uci_har hhar_watch:motion_sense hhar_watch:hhar_phone \
   --method pcl \
   --backbone standard \
-  --pretrain_tag pcl_full \
-  --k_shots 10 30 50 100 150 \
+  --k_shots 10 30 50 80 100 120 150 \
   --epochs 40 \
   --seeds 42 100 2024 7 99 \
   --batch_size 16 \
-  --freeze_modes full partial:1 none
+  --freeze_modes full none
 ```
 
 Đây là benchmark tốn tài nguyên: pretrain thực hiện đủ 60 epoch cho từng domain;
