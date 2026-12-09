@@ -38,7 +38,11 @@ OUTPUT_ROOT = Path("/kaggle/working") if IS_KAGGLE else PROJECT_ROOT
 # ================== ARGUMENT PARSER ==================
 parser = argparse.ArgumentParser(description="Pretrain hybrid TS-TCC x SwAV trên HAR datasets")
 parser.add_argument("--backbone", type=str, default="standard",
-                    choices=["tstcc", "standard", "cnn_transformer", "vit_1d","cnn_lstm"])
+                    choices=["tstcc", "standard", "cnn_transformer", "vit_1d", "cnn_lstm", "cnn_lstm_il", "tstcc_lstm"])
+parser.add_argument("--tc_type", type=str, default="transformer", choices=["transformer", "lstm"],
+                    help="Module TC: transformer (gốc) hoặc lstm (TC-LSTM). lstm tự thêm hậu tố 'tclstm' vào tag.")
+parser.add_argument("--tag", type=str, default="",
+                    help="Tag phụ -> thư mục <backbone>_<tag> (vd 'bs64_ep60'). Rỗng = không tag.")
 parser.add_argument("--epochs", type=int, default=60)
 parser.add_argument("--batch_size", type=int, default=64)
 parser.add_argument("--lr", type=float, default=3e-4)
@@ -61,6 +65,12 @@ parser.add_argument("--complexity", action="store_true",
                     help="Đo params/MACs/latency của encoder sau khi pretrain (lưu complexity.json)")
 args = parser.parse_args()
 
+# Tự gắn hậu tố 'tclstm' vào tag để checkpoint TC-LSTM không ghi đè checkpoint Transformer
+TAG = args.tag
+if args.tc_type == "lstm" and "tclstm" not in TAG.split("_"):
+    TAG = f"{TAG}_tclstm" if TAG else "tclstm"
+DIR_NAME = f"{args.backbone}_{TAG}" if TAG else args.backbone
+
 for attr, val in [("NUM_PROTOTYPES", args.num_prototypes), ("LAMBDA_CC", args.lambda_cc),
                   ("LAMBDA_SWAV", args.lambda_swav), ("MIN_T", args.min_t),
                   ("WARMUP_EPOCHS", args.warmup_epochs)]:
@@ -77,7 +87,8 @@ def main():
 
     print("=" * 80)
     print(f"🌟 PRETRAIN {METHOD.upper()} TRÊN: {args.datasets} | Thiết bị: {DEVICE.upper()}")
-    print(f"🧠 Backbone: {args.backbone.upper()} | Epochs: {args.epochs} | Batch: {args.batch_size} "
+    print(f"🧠 Backbone: {args.backbone.upper()} | TC: {args.tc_type.upper()} | Tag: {TAG or '-'} "
+          f"| Epochs: {args.epochs} | Batch: {args.batch_size} "
           f"| K={SwCfg.NUM_PROTOTYPES} | λ_tc={SwCfg.LAMBDA_TC} λ_swav={SwCfg.LAMBDA_SWAV} "
           f"λ_cc={SwCfg.LAMBDA_CC} | min_t={SwCfg.MIN_T}")
     print("=" * 80)
@@ -110,19 +121,21 @@ def main():
             epochs=args.epochs,
             device=DEVICE,
             num_workers=args.num_workers if DEVICE == "cuda" else 0,
+            tag=TAG,
+            tc_type=args.tc_type,
         )
         wall[name] = round(time.perf_counter() - t0, 1)
 
         if args.complexity:
             info = ComplexityAnalyzer.measure_from_checkpoint(
-                checkpoint_path=save_dir / args.backbone / checkpoint_name,
+                checkpoint_path=save_dir / DIR_NAME / checkpoint_name,
                 backbone_type=args.backbone,
                 in_channels=BaseDatasetConfig.IN_CHANNELS,
                 input_size=(1, BaseDatasetConfig.IN_CHANNELS, 128),
                 device=DEVICE,
                 build_fn=build_encoder,
             )
-            with open(save_dir / args.backbone / "complexity.json", "w", encoding="utf-8") as f:
+            with open(save_dir / DIR_NAME / "complexity.json", "w", encoding="utf-8") as f:
                 json.dump(info, f, indent=4)
 
     print("\n" + "=" * 80)

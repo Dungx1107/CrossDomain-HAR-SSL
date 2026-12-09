@@ -25,8 +25,9 @@ import torch.nn.functional as F
 
 from models.encoders.tstcc_encoder import TSTCCEncoder
 from models.ssl.tstcc.tc import TC
+from models.ssl.tstcc.tc_lstm import TCLSTM
 from losses.nt_xent import NTXentLoss
-from losses.swav_loss import sinkhorn_knopp
+from losses.swav_loss import SwAVLoss, sinkhorn   # sinkhorn: trước đây được gọi nhưng chưa import
 
 
 class TSTCCSwAVModel(nn.Module):
@@ -35,7 +36,7 @@ class TSTCCSwAVModel(nn.Module):
         encoder: nn.Module = None,
         in_channels: int = 6,
         feature_dim: int = 128,
-        timesteps: int = 6,
+        timesteps: int = 3,
         tc_hidden_dim: int = 64,
         tc_depth: int = 4,
         tc_heads: int = 4,
@@ -49,12 +50,16 @@ class TSTCCSwAVModel(nn.Module):
         lambda_cc: float = 0.0,
         cc_temperature: float = 0.2,
         min_t: int = 0,
+        tc_type: str = "transformer",
+        tc_lstm_layers: int = 1,
     ):
         """
         tau      : nhiệt độ softmax của prediction p (SwAV gốc: 0.1).
         epsilon  : nhiệt độ Sinkhorn, áp lên COSINE THÔ (SwAV gốc: 0.05).
         lambda_cc: > 0 để bật thêm NT-Xent (dùng cho ablation), mặc định tắt.
         min_t    : mốc t nhỏ nhất, tăng lên để context luôn nhìn >= min_t+1 bước.
+        tc_type  : 'transformer' (TC gốc, Seq_Transformer) | 'lstm' (TC-LSTM: thay Seq_Transformer bằng LSTM).
+        tc_lstm_layers: số lớp LSTM khi tc_type='lstm' (tc_depth/heads/mlp_dim bị bỏ qua).
         """
         super().__init__()
         self.timesteps = timesteps
@@ -73,14 +78,26 @@ class TSTCCSwAVModel(nn.Module):
             dropout=0.35,
         )
 
-        self.tc = TC(
-            final_out_channels=feature_dim,
-            timesteps=timesteps,
-            hidden_dim=tc_hidden_dim,
-            depth=tc_depth,
-            heads=tc_heads,
-            mlp_dim=tc_mlp_dim,
-        )
+        self.tc_type = tc_type
+        if tc_type == "transformer":
+            self.tc = TC(
+                final_out_channels=feature_dim,
+                timesteps=timesteps,
+                hidden_dim=tc_hidden_dim,
+                depth=tc_depth,
+                heads=tc_heads,
+                mlp_dim=tc_mlp_dim,
+            )
+        elif tc_type == "lstm":
+            # Cùng giao diện forward(f1, f2, t_samples) và cùng projection_head (-> ctx_dim = feature_dim // 4)
+            self.tc = TCLSTM(
+                final_out_channels=feature_dim,
+                timesteps=timesteps,
+                hidden_dim=tc_hidden_dim,
+                num_layers=tc_lstm_layers,
+            )
+        else:
+            raise ValueError(f"tc_type không hợp lệ: '{tc_type}' (chọn 'transformer' | 'lstm')")
 
         # Chiều context lấy từ lớp Linear cuối của TC.projection_head (= feature_dim // 4 = 32)
         self.ctx_dim = self.tc.projection_head[-1].out_features
@@ -115,8 +132,8 @@ class TSTCCSwAVModel(nn.Module):
 
         # Target: Sinkhorn trên cosine thô (epsilon áp 1 lần duy nhất)
         with torch.no_grad():
-            q_w = sinkhorn_knopp(cos_w, epsilon=self.epsilon, niters=self.sinkhorn_iters)
-            q_s = sinkhorn_knopp(cos_s, epsilon=self.epsilon, niters=self.sinkhorn_iters)
+            q_w = sinkhorn(cos_w, epsilon=self.epsilon, n_iters=self.sinkhorn_iters)
+            q_s = sinkhorn(cos_s, epsilon=self.epsilon, n_iters=self.sinkhorn_iters)
 
         # Prediction: softmax(cos / tau); swap: q của view này dạy p của view kia
         logp_w = F.log_softmax(cos_w / self.tau, dim=1)

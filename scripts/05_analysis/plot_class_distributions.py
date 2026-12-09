@@ -1,8 +1,9 @@
 import os
-from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import torch
+
+from config.datasets.registry import DATASETS
 
 # ==============================================================================
 # CẤU HÌNH THẨM MỸ (ACADEMIC JOURNAL STYLE)
@@ -21,37 +22,35 @@ os.makedirs('plots', exist_ok=True)
 COMMON_CLASSES = ['Walking', 'Upstairs', 'Downstairs', 'Sitting', 'Standing']
 
 # ==============================================================================
-# ĐƯỜNG DẪN DỮ LIỆU ĐÃ XỬ LÝ (.pt)
+# ĐƯỜNG DẪN DỮ LIỆU ĐÃ XỬ LÝ (.pt) - LẤY TỪ REGISTRY
 # ==============================================================================
-PROJECT_ROOT = Path(__file__).resolve().parent.parent if '__file__' in locals() else Path.cwd()
-PROCESSED_BASE = PROJECT_ROOT / "data" / "processed"
-
 DATASETS_CONFIG = {
-    'motionsense': {
+    'motion_sense': {
         'title': 'MotionSense (Túi quần trước)',
-        'dir': PROCESSED_BASE / 'motionsense',
+        'paths': DATASETS['motion_sense'],
         'classes': ['Walking', 'Upstairs', 'Downstairs', 'Sitting', 'Standing', 'Jogging'],
     },
     'uci_har': {
         'title': 'UCI-HAR (Thắt lưng)',
-        'dir': PROCESSED_BASE / 'uci_har',
+        'paths': DATASETS['uci_har'],
         'classes': ['Walking', 'Upstairs', 'Downstairs', 'Sitting', 'Standing', 'Laying'],
     },
     'hhar_phone': {
         'title': 'HHAR Phone (Túi quần / Cầm tay)',
-        'dir': PROCESSED_BASE / 'hhar_phone',
+        'paths': DATASETS['hhar_phone'],
         'classes': ['Walking', 'Upstairs', 'Downstairs', 'Sitting', 'Standing'],
     },
     'hhar_watch': {
         'title': 'HHAR Watch (Cổ tay)',
-        'dir': PROCESSED_BASE / 'hhar_watch',
+        'paths': DATASETS['hhar_watch'],
         'classes': ['Walking', 'Upstairs', 'Downstairs', 'Sitting', 'Standing'],
     }
 }
 
-def load_split_percentages(dataset_dir: Path, target_classes: list):
+
+def load_split_percentages(paths: dict, target_classes: list):
     """
-    Đọc các file train.pt, val.pt, test.pt.
+    Đọc các file train.pt, val.pt, test.pt từ registry.
     Trả về:
       - percentages: Tỷ lệ % của 5 lớp hoạt động chung.
       - sample_counts: Tổng số cửa sổ trượt (samples).
@@ -63,7 +62,7 @@ def load_split_percentages(dataset_dir: Path, target_classes: list):
     subject_counts = {}
 
     for split in splits:
-        file_path = dataset_dir / f"{split}.pt"
+        file_path = paths[split]
         if not file_path.exists():
             raise FileNotFoundError(f"Không tìm thấy file: {file_path}")
 
@@ -90,6 +89,7 @@ def load_split_percentages(dataset_dir: Path, target_classes: list):
 
     return percentages, sample_counts, subject_counts
 
+
 # ==============================================================================
 # VẼ LƯỚI BIỂU ĐỒ 2x2
 # ==============================================================================
@@ -107,7 +107,7 @@ split_labels = {'train': 'Train', 'val': 'Val', 'test': 'Test'}
 
 for idx, (ds_key, ds_info) in enumerate(DATASETS_CONFIG.items()):
     ax = axes_flat[idx]
-    pct_dict, counts, subs = load_split_percentages(ds_info['dir'], COMMON_CLASSES)
+    pct_dict, counts, subs = load_split_percentages(ds_info['paths'], COMMON_CLASSES)
 
     x = np.arange(len(COMMON_CLASSES))
 

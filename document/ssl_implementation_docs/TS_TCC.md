@@ -124,7 +124,7 @@ checkpoints/ssl_pretrain/tstcc/<dataset_name>/<backbone_type>/
 ```python
 class TSTCCConfig:
     # Temporal Contrasting
-    TIMESTEPS = 6               # K bước tương lai (mặc định 6, bài báo gốc 3)
+    TIMESTEPS = 3               # K bước tương lai; khớp giá trị mặc định TS-TCC gốc
     TC_HIDDEN_DIM = 64          # Chiều ẩn Transformer trong TC
     TC_DEPTH = 4                # Số tầng Transformer
     TC_HEADS = 4                # Số attention heads
@@ -147,9 +147,9 @@ class TSTCCConfig:
     GRAD_CLIP_MAX_NORM = 2.0    # Gradient clipping (thêm mới so với tài liệu cũ)
 ```
 
-> **Thay đổi quan trọng so với tài liệu cũ:**
-> - `TIMESTEPS = 6` (tài liệu cũ ghi 3). Đây là giá trị hiện tại trong config.
-> - `GRAD_CLIP_MAX_NORM = 2.0` được đưa vào config (trước đây hard-coded trong trainer).
+> `TIMESTEPS=3` là giá trị trong code hiện tại. Các tài liệu/ghi chú cũ ghi
+> `6` đã lỗi thời. `GRAD_CLIP_MAX_NORM=2.0` được đọc từ config và áp dụng
+> trong trainer.
 
 ### 2.4. Dataset và DataLoader
 
@@ -380,14 +380,14 @@ class TC(nn.Module):
         )
 ```
 
-**Khởi tạo trong `TSTCCModel`:** `timesteps=TSTCCConfig.TIMESTEPS=6`.
+**Khởi tạo trong `TSTCCModel`:** `timesteps=TSTCCConfig.TIMESTEPS=3`.
 
 **Forward flow:**
 ```text
-Input: z_aug1 (B, 128, 18), z_aug2 (B, 128, 18), t_samples: int
+Input: z_aug1 (B, 128, T_out), z_aug2 (B, 128, T_out), t_samples: int
 
 Bước 1: Transpose → z_aug1: (B, 18, 128), z_aug2: (B, 18, 128)
-Bước 2: encode_samples[k] = z_aug2[:, t_samples+k, :]  → (K, B, 128)   k=1..K=6
+Bước 2: encode_samples[k] = z_aug2[:, t_samples+k, :]  → (K, B, 128)   k=1..K=3
 Bước 3: forward_seq = z_aug1[:, :t_samples+1, :]        → (B, t_samples+1, 128)
 Bước 4: c_t = seq_transformer(forward_seq)              → (B, 64)
 Bước 5: pred[k] = Wk[k](c_t)                           → (K, B, 128)
@@ -437,7 +437,7 @@ Output: loss_cc: scalar
 ```python
 class TSTCCModel(nn.Module):
     def __init__(self, encoder=None, in_channels=6, feature_dim=128,
-                 timesteps=6, tc_hidden_dim=64, tc_depth=4, tc_heads=4,
+                 timesteps=3, tc_hidden_dim=64, tc_depth=4, tc_heads=4,
                  tc_mlp_dim=64, lambda1=1.0, lambda2=0.7, temperature=0.2):
 ```
 
@@ -445,8 +445,8 @@ class TSTCCModel(nn.Module):
 ```text
 x_weak (B,6,128) + x_strong (B,6,128)
     ↓ Encoder (trọng số chung)
-z_weak (B,128,18) + z_strong (B,128,18)
-    ↓ Bốc t_samples ∈ [0, seq_len - timesteps - 1] = [0, 11]
+z_weak (B,128,T_out) + z_strong (B,128,T_out)
+    ↓ Bốc t_samples ∈ [0, T_out - timesteps - 1]
 TC(z_weak, z_strong, t_samples)   → loss_tc1, context_w (B,32), _
 TC(z_strong, z_weak, t_samples)   → loss_tc2, context_s (B,32), _
 loss_tc = loss_tc1 + loss_tc2
@@ -515,7 +515,7 @@ def _build_ssl_model(model, backbone_type, in_channels, feature_dim, temperature
         encoder=build_encoder(backbone_type=backbone_type, in_channels=in_channels),
         in_channels=in_channels,
         feature_dim=feature_dim,
-        timesteps=TSTCCConfig.TIMESTEPS,          # 6
+        timesteps=TSTCCConfig.TIMESTEPS,          # 3
         lambda1=TSTCCConfig.LAMBDA1,              # 1.0
         lambda2=TSTCCConfig.LAMBDA2,              # 0.7
         temperature=temperature,
@@ -613,7 +613,7 @@ nce /= -1.0 * batch_size * self.timestep
 
 $$\mathcal{L}_{TC} = -\frac{1}{B \cdot K} \sum_{k=1}^{K} \sum_{i=1}^{B} \log \frac{\exp(\text{enc}_k^{(i)} \cdot \text{pred}_k^{(i)})}{\sum_{j=1}^{B} \exp(\text{enc}_k^{(i)} \cdot \text{pred}_k^{(j)})}$$
 
-Trong đó $K = \text{TIMESTEPS} = 6$, $B$ là batch size.
+Trong đó $K = \text{TIMESTEPS} = 3$, $B$ là batch size.
 
 ### 8.2. NT-Xent Loss (Contextual Contrasting)
 
@@ -639,7 +639,8 @@ TC chạy hai chiều với cùng `t_samples` (lấy ngẫu nhiên một lần t
 # ts_tcc_model.py
 seq_len = z_weak.shape[2]  # = 18 với TSTCCEncoder
 t_samples = torch.randint(0, seq_len - self.timesteps, size=(1,)).item()
-# t_samples ∈ [0, 18 - 6 - 1] = [0, 11] với TIMESTEPS=6
+# Với backbone `tstcc`: T_out=18, nên t_samples ∈ [0, 18-3-1] = [0, 14].
+# Với backbone `standard`: T_out=8, nên t_samples ∈ [0, 8-3-1] = [0, 4].
 
 loss_tc1, context_w, _ = self.tc(z_weak, z_strong, t_samples=t_samples)   # Weak → Strong
 loss_tc2, context_s, _ = self.tc(z_strong, z_weak, t_samples=t_samples)   # Strong → Weak
@@ -824,7 +825,7 @@ outputs_evaluation/cross_k_shot/tstcc/<backbone>/<src>_to_<tgt>/
 | `learning_rate` | 3e-4 | `TSTCCConfig.LEARNING_RATE` |
 | `weight_decay` | 3e-4 | `TSTCCConfig.WEIGHT_DECAY` |
 | `grad_clip_max_norm` | 2.0 | `TSTCCConfig.GRAD_CLIP_MAX_NORM` |
-| `timesteps` (K) | **6** | `TSTCCConfig.TIMESTEPS` |
+| `timesteps` (K) | **3** | `TSTCCConfig.TIMESTEPS` |
 | `lambda1` | 1.0 | `TSTCCConfig.LAMBDA1` |
 | `lambda2` | 0.7 | `TSTCCConfig.LAMBDA2` |
 | `temperature` (NT-Xent) | 0.2 | `TSTCCConfig.TEMPERATURE` |

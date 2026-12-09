@@ -52,11 +52,11 @@ Target-domain K-shot sampling
 | Thành phần | File thực tế | Vai trò |
 |---|---|---|
 | Model wrapper | `../../models/ssl/hybrid/tstcc_swav/tstcc_swav_model.py` | `TSTCCSwAVModel`: encoder, TC, projection context và prototype matrix |
-| Encoder | `../../models/encoders/tstcc_encoder.py` | 1D-CNN TS-TCC, giữ chiều thời gian, xuất `(B, 128, 18)` |
+| Encoder | `../../models/encoders/builder.py` và backbone được chọn | `standard` mặc định xuất `(B,128,8)`; backbone `tstcc` xuất `(B,128,18)` |
 | Encoder factory | `../../models/encoders/builder.py` | Tạo `standard`, `cnn_transformer`, `vit_1d` hoặc `tstcc` |
 | TC module | `../../models/ssl/tstcc/tc.py` | `Seq_Transformer`, các head `W_k`, InfoNCE |
 | Transformer attention | `../../models/ssl/tstcc/attention.py` | CLS token và self-attention để tạo context `c_t` |
-| SwAV loss | `../../losses/swav_loss.py` | `sinkhorn_knopp()` và `SwAVPrototypeLoss` |
+| SwAV loss | `../../losses/swav_loss.py` | `sinkhorn()` với `SwAVLoss`; hybrid gọi trực tiếp `sinkhorn()` cho hai context view |
 | Config hybrid | `../../config/methods/tstcc_swav_config.py` | `K`, nhiệt độ, số vòng Sinkhorn, trọng số loss, warm-up |
 | Training engine | `../../engines/pretrain_ssl/tstcc_swav/tstcc_swav_trainer.py` | DataLoader, validation shape, optimizer, logging và checkpoint |
 | CLI pretraining | `../../scripts/02_pretrain_ssl/run_pretrain_tstcc_swav.py` | Chọn dataset/backbone và khởi chạy engine |
@@ -75,9 +75,10 @@ Với batch kích thước `B`, input chuẩn là `(B, 6, 128)`:
 
 1. **Hai view:** `ContrastiveDatasetWrapper` đọc `samples`, bỏ qua nhãn và
    áp dụng `TS_TCC_Augmentation`, tạo `x_w` và `x_s`, mỗi view `(B, 6, 128)`.
-2. **Encoder:** `TSTCCEncoder` thực hiện ba block Conv1d/BN/ReLU/MaxPool:
-   `(B, 6, 128) → (B, 32, 65) → (B, 64, 34) → (B, 128, 18)`.
-   Encoder **không** global-average-pool; chiều thời gian được giữ cho TC.
+2. **Encoder:** encoder được chọn bởi `--backbone`; default `standard` có bốn
+   block và trả `(B,128,8)`. Backbone `tstcc` chạy ba block TS-TCC:
+   `(B,6,128) → (B,32,65) → (B,64,34) → (B,128,18)`. Encoder **không**
+   global-average-pool; chiều thời gian được giữ cho TC.
 3. **Cutoff:** chọn chung `t_samples` trong
    `[MIN_T, T_out - TIMESTEPS - 1]`. TC cắt quá khứ `0..t` và lấy
    `K=TIMESTEPS` target tương lai `t+1..t+K`.
@@ -97,8 +98,9 @@ Với batch kích thước `B`, input chuẩn là `(B, 6, 128)`:
 
 Đối với backbone khác, trainer gọi `_check_encoder()` và yêu cầu output 3D
 `(B, 128, T_out)` đủ dài cho `K` bước tương lai. Vì vậy không nên giả định
-`T_out=18` nếu thay backbone; log `encoder_seq_len` trong `config.json` là
-giá trị thực tế.
+Không giả định `T_out=18`: giá trị thực tế được kiểm tra trước train và ghi
+vào `encoder_seq_len` trong `config.json`. Với `standard` là 8; với `tstcc`
+là 18 cho cửa sổ dài 128.
 
 ## 4. Toán học và hàm mất mát
 
@@ -224,7 +226,7 @@ Cấu hình mặc định là `lambda_tc=1.0`, `lambda_swav=1.0`,
 
 ### 4.4. Sinkhorn-Knopp và prototype update
 
-`losses/swav_loss.py::sinkhorn_knopp()`:
+`losses/swav_loss.py::sinkhorn()`:
 
 - ổn định số học bằng cách trừ max theo hàng trước khi `exp`;
 - chuẩn hóa xen kẽ hàng/cột trong `n_iters=3`;
@@ -252,7 +254,7 @@ collapse. `proto_entropy` có trần lý thuyết `log(K)`.
 | `backbone` | `standard` |
 | `epochs` / `batch_size` | `60` / `64` |
 | `lr` / `weight_decay` | `3e-4` / `3e-4` |
-| `TIMESTEPS` | `6` |
+| `TIMESTEPS` | `3` |
 | `TC hidden/depth/heads/mlp` | `64 / 4 / 4 / 64` |
 | `num_prototypes (K)` | `45` |
 | `tau` / `epsilon` / `sinkhorn_iters` | `0.1 / 0.05 / 3` |

@@ -158,8 +158,11 @@ và [`config/methods/tstcc_pcl_config.py`](config/methods/tstcc_pcl_config.py).
 
 Tài liệu triển khai chi tiết:
 
+- [`document/ssl_implementation_docs/README.md`](document/ssl_implementation_docs/README.md) — cài đặt, các lệnh train và default parameters
+- [`document/ssl_implementation_docs/paper_comparison/README.md`](document/ssl_implementation_docs/paper_comparison/README.md) — đối chiếu paper gốc và implementation
 - [`document/ssl_implementation_docs/TS_TCC.md`](document/ssl_implementation_docs/TS_TCC.md)
-- [`document/ssl_implementation_docs/SwAV_SSL.md`](document/ssl_implementation_docs/SwAV_SSL.md)
+- [`document/ssl_implementation_docs/TSTCC_LSTM_LCT_TCCT_FFT.md`](document/ssl_implementation_docs/TSTCC_LSTM_LCT_TCCT_FFT.md) — backbone LSTM, TC-LSTM, TCCT và FFT
+- [`document/ssl_implementation_docs/SWAV.md`](document/ssl_implementation_docs/SWAV.md)
 - [`document/ssl_implementation_docs/CROSSHAR.md`](document/ssl_implementation_docs/CROSSHAR.md)
 - [`document/ssl_implementation_docs/TSTCC_SWAV.md`](document/ssl_implementation_docs/TSTCC_SWAV.md)
 - [`document/ssl_implementation_docs/TSTCC_PCL.md`](document/ssl_implementation_docs/TSTCC_PCL.md)
@@ -342,9 +345,7 @@ Trước khi chạy thật, có thể dùng `--epochs 1 --datasets uci_har` đ�
 
 ### 7.5. Hybrid TS-TCC x PCL
 
-Sau khi xử lý blocker `prototype_nce` được ghi trong
-[`TSTCC_PCL.md`](document/ssl_implementation_docs/TSTCC_PCL.md), có thể pretrain
-độc lập trên cả bốn domain:
+Có thể pretrain độc lập trên các domain:
 
 ```bash
 python scripts/02_pretrain_ssl/run_pretrain_tstcc_pcl.py \
@@ -356,10 +357,9 @@ python scripts/02_pretrain_ssl/run_pretrain_tstcc_pcl.py \
   --tag tstcc_pcl_full
 ```
 
-Hiện tại `tstcc_pcl_model.py` import `prototype_nce` nhưng symbol này chưa có
-trong `losses/pcl_loss.py`; do đó lệnh chưa chạy được nguyên trạng. Tài liệu
-`TSTCC_PCL.md` mô tả chi tiết phương pháp, lệnh smoke/full benchmark và trạng
-thái cần sửa trước khi chạy.
+`prototype_nce()` hiện có trong `losses/pcl_loss.py`. Dù vậy, nên chạy smoke
+test trước benchmark dài và xác nhận `phase=proto`, checkpoint và downstream
+load thành công.
 
 ## 8. Few-shot cross-domain transfer
 
@@ -396,9 +396,7 @@ python scripts/03_cross_domain/run_few_shot.py \
 ```
 
 Các method hợp lệ trong CLI hiện tại là `tstcc`, `swav`, `crosshar`,
-`tstcc_swav`, `pcl` và `tstcc_pcl`. Tuy nhiên, `tstcc_pcl` hiện có blocker
-import `prototype_nce` như mô tả ở mục 7.5; chưa thể chạy few-shot cho method này
-cho đến khi được xử lý. Backbone hợp lệ là `standard`, `cnn_transformer`,
+`tstcc_swav`, `pcl` và `tstcc_pcl`. Backbone hợp lệ là `standard`, `cnn_transformer`,
 `vit_1d`, `tstcc`, `cnn_lstm`, `cnn_lstm_il` và `tstcc_lstm`.
 
 Fraction-based adaptation là pipeline legacy và hiện nhận các method

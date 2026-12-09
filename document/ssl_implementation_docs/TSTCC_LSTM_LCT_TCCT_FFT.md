@@ -326,8 +326,9 @@ python scripts/03_cross_domain/run_few_shot.py --help
 
 ### 9.2. Smoke test pretrain và một cặp transfer
 
-Hai epoch để chạy warmup thông thường và nhánh TCCT/FFT trên một domain; sau đó
-chạy một cấu hình downstream nhỏ để xác minh checkpoint có thể nạp:
+TS-TCC không có warm-up hoặc LR scheduler trong trainer. Hai epoch ở đây chỉ là
+smoke test nhỏ cho backbone/TCCT/FFT trên một domain; sau đó chạy một cấu hình
+downstream nhỏ để xác minh checkpoint có thể nạp:
 
 ```bash
 python scripts/02_pretrain_ssl/run_pretrain_tstcc.py \

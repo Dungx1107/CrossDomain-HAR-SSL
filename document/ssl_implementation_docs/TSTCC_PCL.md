@@ -1,11 +1,10 @@
 # Tài liệu kỹ thuật: TS-TCC × PCL (`tstcc_pcl`)
 
-> **Phạm vi:** Tài liệu này mô tả kiến trúc và luồng huấn luyện dự kiến theo
-> implementation hiện có trong `CrossDomain-HAR-SSL`. Đây không phải khẳng định
-> rằng code hiện chạy được nguyên trạng: model đang import hàm
-> `prototype_nce` chưa được định nghĩa trong `losses/pcl_loss.py` (xem mục
-> [12. Vấn đề cần xử lý](#12-vấn-đề-cần-xử-lý-trước-khi-chạy)). Các lệnh
-> benchmark bên dưới chỉ dùng sau khi blocker đó đã được sửa.
+> **Phạm vi:** Tài liệu mô tả implementation hiện có trong
+> `CrossDomain-HAR-SSL`. Hàm prototype-only `prototype_nce()` đã được định
+> nghĩa trong `losses/pcl_loss.py`; các ghi chú cũ nói hàm này còn thiếu đã
+> lỗi thời. Lệnh bên dưới là cấu hình để chạy, không phải bằng chứng rằng một
+> run đã được thực thi thành công trên mọi môi trường.
 
 ## 1. Tổng quan
 
@@ -73,7 +72,7 @@ Các đường dẫn trong bảng tính từ thư mục gốc repository.
 | TC | [`models/ssl/tstcc/tc.py`](../../models/ssl/tstcc/tc.py) | Transformer context, các dự đoán `W_k` và temporal InfoNCE. |
 | Encoder factory | [`models/encoders/builder.py`](../../models/encoders/builder.py) | Tạo backbone được chọn qua `--backbone`. |
 | Clustering | [`models/ssl/pcl/clustering.py`](../../models/ssl/pcl/clustering.py) | K-means nhiều mức, centroid, assignment, density `φ` và thống kê cụm. |
-| Loss PCL dùng chung | [`losses/pcl_loss.py`](../../losses/pcl_loss.py) | Có `ProtoNCELoss`, nhưng hiện không có hàm `prototype_nce` mà model hybrid import. |
+| Loss PCL dùng chung | [`losses/pcl_loss.py`](../../losses/pcl_loss.py) | `prototype_nce()` cho prototype-only CE; `ProtoNCELoss` cho instance InfoNCE + prototype objective của PCL độc lập. |
 | Instance loss | [`losses/nt_xent.py`](../../losses/nt_xent.py) | NT-Xent cho weak/strong context embeddings. |
 | Training engine | [`engines/pretrain_ssl/tstcc_pcl/tstcc_pcl_trainer.py`](../../engines/pretrain_ssl/tstcc_pcl/tstcc_pcl_trainer.py) | E-step/M-step, optimizer, metrics và lưu checkpoint. |
 | Reporting | [`engines/pretrain_ssl/tstcc_pcl/tstcc_pcl_reporting.py`](../../engines/pretrain_ssl/tstcc_pcl/tstcc_pcl_reporting.py) | Cấu hình, CSV, biểu đồ, summary và độ phức tạp. |
@@ -340,8 +339,8 @@ python scripts/03_cross_domain/run_few_shot.py \
   --freeze_modes full partial:1 none
 ```
 
-Lệnh này phụ thuộc vào checkpoint pretrain đã tồn tại và blocker prototype-loss
-đã được sửa.
+Lệnh này phụ thuộc vào checkpoint pretrain đã tồn tại; `--pretrain_tag` phải
+khớp chính xác với tag lúc pretraining.
 
 ## 9. Lệnh kiểm tra và benchmark
 
@@ -357,13 +356,12 @@ python models/ssl/pcl/clustering.py
 ```
 
 Các self-test này kiểm tra riêng `ProtoNCELoss` và k-means, **không** kiểm tra
-model hybrid. Thành công của chúng không xử lý được import thiếu
-`prototype_nce`.
+toàn bộ model hybrid hoặc checkpoint downstream.
 
 ### 9.2. Smoke test pretrain + downstream
 
-Sau khi sửa blocker ở mục 12, smoke test sau kiểm tra warm-up, E-step ở epoch 2,
-checkpoint và đường chạy few-shot:
+Smoke test sau kiểm tra warm-up, E-step ở epoch 2, checkpoint và đường chạy
+few-shot:
 
 ```bash
 python scripts/02_pretrain_ssl/run_pretrain_tstcc_pcl.py \
@@ -387,8 +385,8 @@ python scripts/03_cross_domain/run_few_shot.py \
   --freeze_modes full
 ```
 
-Smoke test trên đây **chưa thể chạy với code nguyên trạng** do import `prototype_nce`
-đang thiếu; đây không phải lệnh xác minh đã pass.
+Trong smoke test này epoch 1 là warm-up, epoch 2 chạy E-step/prototype loss.
+Chưa gọi lệnh smoke test thành công nếu chưa thực sự chạy và kiểm tra output.
 
 ### 9.3. Pretrain đủ bốn dataset
 
@@ -450,7 +448,7 @@ là full benchmark thì giữ nguyên cả 12 cặp và bốn pretrain domain.
 
 ## 11. Checklist trước benchmark dài
 
-1. Sửa và kiểm thử API prototype loss (mục 12) trước khi chạy script.
+1. Kiểm tra API prototype loss và chạy smoke test end-to-end trước benchmark dài.
 2. Kiểm tra đủ `dataset_all.pt` cho domain cần pretrain và đủ target
    `train`/`test` cho downstream.
 3. Xác nhận `encoder_seq_len`, `t_samples_range`, `num_clusters` trong
@@ -463,36 +461,15 @@ là full benchmark thì giữ nguyên cả 12 cặp và bốn pretrain domain.
 7. Không nhầm checkpoint method `tstcc_pcl` với `tstcc`, `pcl` hoặc
    `tstcc_swav`; tag và backbone cũng phải trùng khi transfer.
 
-## 12. Vấn đề cần xử lý trước khi chạy
+## 12. Trạng thái API và kiểm chứng
 
-### 12.1. Import `prototype_nce` chưa được định nghĩa
-
-`models/ssl/hybrid/tstcc_pcl/tstcc_pcl_model.py` có:
-
-```python
-from losses.pcl_loss import prototype_nce
-```
-
-Nhưng `losses/pcl_loss.py` hiện định nghĩa class `ProtoNCELoss`, không định
-nghĩa symbol cấp module `prototype_nce`. Tìm kiếm trong repository chỉ thấy
-lời gọi từ `TSTCCPCLModel`, không thấy implementation của hàm đó. Khi có
-dependency `torch`, import model/CLI vì vậy dự kiến dừng bằng `ImportError` trước
-khi training bắt đầu. Runtime import không được xác nhận trong môi trường kiểm
-tra hiện tại vì `torch` chưa cài.
-
-Không thể sửa lỗi này chỉ bằng cách đổi tên `ProtoNCELoss`: API hiện tại của
-class nhận `(q, k, queue, protos, cluster_ids, densities)` và tính cả instance
-InfoNCE, trong khi model hybrid gọi `prototype_nce(q, protos, cluster_ids,
-densities)` để nhận `(loss, accuracy)`. Hai interface/mục đích này khác nhau.
-Trước benchmark, cần bổ sung/thiết kế hàm prototype-only phù hợp hoặc điều chỉnh
-model để gọi API đúng, sau đó chạy test loss backward và end-to-end smoke test.
-
-### 12.2. Trạng thái kiểm chứng
-
-- Đã đối chiếu luồng và API bằng source; lệnh import model thất bại ở môi trường
-  hiện tại trước khi tới kiểm tra symbol vì thiếu PyTorch.
-- `python` không có trên `PATH` trong môi trường kiểm tra; `python3` có nhưng
-  thiếu `torch`.
-- Vì import blocker, chưa xác minh được smoke pretrain, checkpoint hoặc
-  cross-domain cho `tstcc_pcl`. Không diễn giải lệnh trong mục 9 là đã chạy
-  thành công.
+- `losses/pcl_loss.py::prototype_nce()` trả về `(loss, accuracy)` và được
+  `TSTCCPCLModel` gọi với context embeddings đã chuẩn hóa, centroid, assignment
+  và density.
+- `ProtoNCELoss` là API khác: nhận query/key/queue và tùy chọn prototype. Không
+  thay lời gọi `prototype_nce()` bằng class này mà không đổi semantics.
+- Có hàm trong source không đồng nghĩa smoke test đã pass. Trước khi chạy
+  benchmark dài, chạy một dataset với hai epoch và xác nhận `phase=proto`,
+  log E-step, encoder checkpoint và downstream load được checkpoint.
+- Các đoạn tài liệu cũ từng báo import blocker đã lỗi thời; hãy dùng source và
+  config hiện tại để tái kiểm chứng nếu code tiếp tục thay đổi.

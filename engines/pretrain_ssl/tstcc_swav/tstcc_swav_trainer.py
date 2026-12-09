@@ -72,7 +72,7 @@ def _check_encoder(encoder: nn.Module, in_channels: int, seq_len: int,
 
 
 def _build_ssl_model(model: Optional[nn.Module], backbone_type: str, in_channels: int,
-                     feature_dim: int, device: str) -> nn.Module:
+                     feature_dim: int, device: str, tc_type: str = "transformer") -> nn.Module:
     if model is not None:
         return model.to(device)
     return TSTCCSwAVModel(
@@ -93,6 +93,8 @@ def _build_ssl_model(model: Optional[nn.Module], backbone_type: str, in_channels
         lambda_cc=SwCfg.LAMBDA_CC,
         cc_temperature=SwCfg.CC_TEMPERATURE,
         min_t=SwCfg.MIN_T,
+        tc_type=tc_type,
+        tc_lstm_layers=TSTCCConfig.TC_LSTM_LAYERS,
     ).to(device)
 
 
@@ -180,22 +182,26 @@ def train_tstcc_swav_encoder(
         device: str = "cuda" if torch.cuda.is_available() else "cpu",
         seq_len: int = 128,
         num_workers: int = 2,
+        tag: str = "",
+        tc_type: str = "transformer",
 ) -> None:
     save_dir = Path(save_dir)
-    target_dir = save_dir / backbone_type
+    # Thư mục theo quy ước run_few_shot.py: <backbone>[_<tag>]  (vd standard_tclstm)
+    dir_name = f"{backbone_type}_{tag}" if tag else backbone_type
+    target_dir = save_dir / dir_name
     target_dir.mkdir(parents=True, exist_ok=True)
     best_path = target_dir / checkpoint_name
     last_path = target_dir / f"last_{checkpoint_name}"
     dataset_name = Path(data_path).parent.name
 
     loader = _build_loader(data_path, batch_size, num_workers, device)
-    ssl_model = _build_ssl_model(model, backbone_type, in_channels, feature_dim, device)
+    ssl_model = _build_ssl_model(model, backbone_type, in_channels, feature_dim, device, tc_type)
     t_out = _check_encoder(ssl_model.encoder, in_channels, seq_len, feature_dim, device)
     t_max = t_out - TSTCCConfig.TIMESTEPS - 1
 
     with open(target_dir / "config.json", "w") as f:
         json.dump({
-            "dataset": dataset_name, "data_path": str(data_path),
+            "dataset": dataset_name, "data_path": str(data_path), "tc_type": tc_type, "tag": tag,
             "total_samples": len(loader.dataset), "backbone": backbone_type,
             "encoder_seq_len": t_out, "t_samples_range": [SwCfg.MIN_T, t_max],
             "batch_size": batch_size, "lr": learning_rate, "weight_decay": weight_decay,
@@ -208,7 +214,7 @@ def train_tstcc_swav_encoder(
 
     optimizer = _build_optimizer(ssl_model, learning_rate, weight_decay)
 
-    print(f"[TS-TCC x SwAV] {dataset_name} | backbone={backbone_type} | T_out={t_out} "
+    print(f"[TS-TCC x SwAV] {dataset_name} | backbone={backbone_type} | TC={tc_type} | T_out={t_out} "
           f"| t in [{SwCfg.MIN_T}, {t_max}] | K={SwCfg.NUM_PROTOTYPES} "
           f"| epochs={epochs} | batch={batch_size}")
 

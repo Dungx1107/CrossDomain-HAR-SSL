@@ -5,6 +5,13 @@ SCRIPT: RUN PRETRAIN SWAV (REPLACING OLD PROTOTYPE SCRIPT)
 """
 
 import argparse
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
 from config.datasets.registry import DATASETS
 from config.methods.swav_config import SwAVConfig
 from engines.pretrain_ssl.swav.swav_trainer import train_swav_encoder

@@ -247,7 +247,7 @@ def plot_by_targets_2_cols(_df, config_list, protocol, title_suffix="", show_plo
 
     # Tạo tiêu đề chung
     fig.suptitle(
-        f'So sánh F1-Score (Cột trái: Target HHAR | Cột phải: Target UCI/MotionSense) - {protocol} - {title_suffix}',
+        f'So sánh F1-Score - {protocol} - {title_suffix}',
         fontsize=16, fontweight='bold', y=0.98)
 
     # Tạo legend chung

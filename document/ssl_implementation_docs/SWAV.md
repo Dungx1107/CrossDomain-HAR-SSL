@@ -2,7 +2,7 @@
 
 > **Mục đích tài liệu:** Mô tả chính xác implementation của phương pháp SwAV trong repository CrossDomain-HAR-SSL dựa trên phân tích mã nguồn thực tế.
 > **Phiên bản phân tích:** Cập nhật theo snapshot code hiện tại (November 2026).
-> **Tên file cũ:** `PROTOTYPE_SSL.md` → đổi thành `SwAV_SSL.md` để khớp với tên method thực tế trong code (`swav`).
+> **Tên file cũ:** `PROTOTYPE_SSL.md` → đổi thành `SWAV.md` để khớp với tên method thực tế trong code (`swav`).
 > **Tài liệu này dành cho:** AI review code — mọi thông tin đều dẫn chiếu trực tiếp đến file và function tương ứng.
 
 ---
