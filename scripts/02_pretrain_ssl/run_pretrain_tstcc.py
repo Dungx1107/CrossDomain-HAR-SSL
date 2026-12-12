@@ -87,7 +87,8 @@ def main():
             print(f"⚠️ Bỏ qua dataset không hợp lệ: {name}")
             continue
 
-        data_path = DATASETS[name]["all"]
+        # data_path = DATASETS[name]["all"]
+        data_path = DATASETS[name]["train"]
 
         if not data_path.exists():
             print(f"❌ Không tìm thấy file dữ liệu: {data_path}")
