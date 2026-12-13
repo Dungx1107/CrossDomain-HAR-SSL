@@ -59,7 +59,8 @@ def main():
         ds_cfg = DATASET_CFG[ds_name]
 
         train_swav_encoder(
-            data_path=ds_info["all"],
+            # data_path=ds_info["all"],
+            data_path=ds_info["train"],
             dataset_name=ds_name,
             backbone_type=args.backbone,
             in_channels=ds_cfg.IN_CHANNELS,

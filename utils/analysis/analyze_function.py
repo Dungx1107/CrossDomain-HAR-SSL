@@ -3,22 +3,45 @@ import seaborn as sns
 import numpy as np
 from matplotlib.lines import Line2D
 
+import matplotlib.pyplot as plt
+import seaborn as sns
+import numpy as np
+from matplotlib.lines import Line2D
 
-def plot_by_targets(_df, config_list, protocol, title_suffix="", show_plots=True):
+
+def plot_by_targets(_df, config_list, protocol, title_suffix="", show_plots=True, k_shots=None, domains=None,
+                    figsize=None):
     configs = [tuple(item.split("/")) for item in config_list]
     config_names = [f"{m} ({b})" for m, b in configs]
 
+    # 1. Lọc theo Protocol và Config
     df_filtered = _df[_df['Protocol'] == protocol].copy()
     df_filtered['Config'] = df_filtered['Method'] + " (" + df_filtered['Backbone'] + ")"
     df_filtered = df_filtered[df_filtered['Config'].isin(config_names)]
 
+    # 2. Lọc theo danh sách K-Shots (nếu có truyền vào)
+    if k_shots is not None:
+        df_filtered = df_filtered[df_filtered['Shots_Int'].isin(k_shots)]
+
+    # 3. Lọc theo danh sách Domains (nếu có truyền vào)
+    if domains is not None:
+        valid_pairs = []
+        for p in df_filtered['Pair'].unique():
+            src, tgt = p.split(" ➔ ")
+            if src in domains and tgt in domains:
+                valid_pairs.append(p)
+        df_filtered = df_filtered[df_filtered['Pair'].isin(valid_pairs)]
+
     if df_filtered.empty:
-        print(f"⚠️ Không có dữ liệu cho các cấu hình: {config_list} trong {protocol}")
+        print(f"⚠️ Không có dữ liệu cho các cấu hình: {config_list} trong {protocol} (sau khi lọc)")
         return
 
+    min_points = 1 if k_shots is not None else 3
     valid_pairs = [p for p in df_filtered['Pair'].unique() if
-                   len(df_filtered[df_filtered['Pair'] == p]['Shots_Int'].unique()) >= 3]
+                   len(df_filtered[df_filtered['Pair'] == p]['Shots_Int'].unique()) >= min_points]
+
     if not valid_pairs:
+        print("⚠️ Không có cặp nào đủ dữ liệu để vẽ.")
         return
 
     # Cột là Target, Hàng là Source
@@ -30,17 +53,22 @@ def plot_by_targets(_df, config_list, protocol, title_suffix="", show_plots=True
         target_counts[p.split(" ➔ ")[1]] += 1
     n_rows = max(target_counts.values())
 
-    fig, axes = plt.subplots(n_rows, n_cols, figsize=(5.5 * n_cols, 4.2 * n_rows + 2.5), sharey=True)
+    # --- TỰ ĐỘNG TÍNH FIGURE SIZE NẾU KHÔNG TRUYỀN VÀO ---
+    if figsize is None:
+        # Chiều rộng: 4.5 inch mỗi cột (vừa đủ cho 2 cột) + 1.5 inch cho legend
+        # Chiều cao: 4.0 inch mỗi hàng + 2.0 inch cho title và legend
+        figsize = (4.5 * n_cols + 1.5, 4.0 * n_rows + 2.0)
+
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize, sharey=False)  # Bỏ sharey để tránh dẹt hình
     axes = np.atleast_2d(axes)
     if axes.shape[1] != n_cols:
         axes = axes.T
 
-    HIGH_CONTRAST_COLORS = ["#E63946", "#1D3557", "#2A9D8F", "#F4A261", "#8338EC", "#FF006E"]
+    HIGH_CONTRAST_COLORS = ["#E63946", "#1D3557", "#2A9D8F", "#F4A261", "#8338EC", "#FF006E", "#457B9D", "#E76F51"]
     palette = HIGH_CONTRAST_COLORS[:len(config_names)]
-    MARKERS = ['o', 's', 'v', 'D', '^', 'P']
+    MARKERS = ['o', 's', 'v', 'D', '^', 'P', 'X', '*']
     row_counters = {tgt: 0 for tgt in targets}
 
-    # Sắp xếp cặp theo Target (cột) -> Source (hàng)
     valid_pairs.sort(key=lambda x: (x.split(" ➔ ")[1], x.split(" ➔ ")[0]))
 
     for pair in valid_pairs:
@@ -58,12 +86,17 @@ def plot_by_targets(_df, config_list, protocol, title_suffix="", show_plots=True
             palette=dict(zip(config_names, palette)), hue_order=config_names, style_order=config_names
         )
 
-        ax.set_title(f'{pair}', fontsize=11, fontweight='bold', pad=10)
-        ax.set_xlabel('Số lượng K-Shot' if row_idx == n_rows - 1 else '', fontsize=9)
-        ax.set_ylabel('Macro F1-Score (%)' if col_idx == 0 else '', fontsize=9)
-        ax.set_xticks(sorted(df_pair['Shots_Int'].unique()))
+        # SỬA TITLE: Rõ ràng và in đậm
+        ax.set_title(f'{src} ➔ {tgt}', fontsize=12, fontweight='bold', pad=12, color='#1D3557')
+
+        ax.set_xlabel('Số lượng K-Shot' if row_idx == n_rows - 1 else '', fontsize=10)
+        ax.set_ylabel('Macro F1-Score (%)' if col_idx == 0 else '', fontsize=10)
+
+        if not df_pair.empty:
+            ax.set_xticks(sorted(df_pair['Shots_Int'].unique()))
+
         ax.set_ylim(10, 100)
-        ax.grid(True, linestyle='--', alpha=0.6)
+        ax.grid(True, linestyle='--', alpha=0.7)
 
         row_counters[tgt] += 1
 
@@ -72,14 +105,19 @@ def plot_by_targets(_df, config_list, protocol, title_suffix="", show_plots=True
         for row_idx in range(row_counters[tgt], n_rows):
             axes[row_idx, col_idx].axis('off')
 
-    fig.suptitle(f'So sánh F1-Score (Cột: Target - {protocol} - {title_suffix})', fontsize=18, fontweight='bold',
-                 y=0.97)
+    fig.suptitle(f'So sánh F1-Score (Cột: Target - {protocol} - {title_suffix})', fontsize=16, fontweight='bold',
+                 y=0.98)
 
     custom_lines = [Line2D([0], [0], color=palette[idx], lw=2, marker=MARKERS[idx]) for idx in range(len(config_names))]
-    fig.legend(custom_lines, config_names, title='Cấu hình', loc='upper center', bbox_to_anchor=(0.5, 0.92),
-               ncol=len(config_names), fontsize=11, title_fontsize=12, frameon=True, borderpad=0.6, columnspacing=2.0)
 
-    plt.subplots_adjust(top=0.80, bottom=0.08, left=0.06, right=0.98, wspace=0.18, hspace=0.45)
+    # Đặt Legend ở phía trên, nằm giữa Title và các Subplots
+    fig.legend(custom_lines, config_names, title='Cấu hình', loc='upper center',
+               bbox_to_anchor=(0.5, 0.92), ncol=min(len(config_names), 4),
+               fontsize=9, title_fontsize=10, frameon=True, borderpad=0.6, columnspacing=1.5)
+
+    # Tinh chỉnh khoảng cách (top rộng ra để chừa chỗ cho Legend)
+    plt.subplots_adjust(top=0.78, bottom=0.1, left=0.1, right=0.95, wspace=0.25, hspace=0.35)
+
     if show_plots:
         plt.show()
     else:

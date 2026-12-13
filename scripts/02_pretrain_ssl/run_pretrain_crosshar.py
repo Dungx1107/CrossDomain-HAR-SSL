@@ -31,8 +31,7 @@ from engines.pretrain_ssl.crosshar.crosshar_reporting import format_duration
 parser = argparse.ArgumentParser(description="CrossHAR Hierarchical Pretrain Runner")
 parser.add_argument("--datasets", nargs="+", default=["motion_sense"],
                     help="Key trong config/datasets/registry.py (vd motion_sense uci_har hhar_phone hhar_watch)")
-parser.add_argument("--backbone", type=str, default="cnn_transformer", choices=["standard", "cnn_transformer"])
-parser.add_argument("--epochs", type=int, default=CrossHARConfig.EPOCHS)
+parser.add_argument("--backbone", type=str, default="cnn_transformer", choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm"])  # <-- Thêm 3 backboneparser.add_argument("--epochs", type=int, default=CrossHARConfig.EPOCHS)
 parser.add_argument("--warmup_msm_epochs", type=int, default=CrossHARConfig.WARMUP_MSM_EPOCHS)
 parser.add_argument("--batch_size", type=int, default=CrossHARConfig.BATCH_SIZE)
 parser.add_argument("--lr", type=float, default=CrossHARConfig.LEARNING_RATE)
@@ -82,7 +81,8 @@ def main():
             print(f"⚠️ Bỏ qua dataset không hợp lệ: {ds_name}")
             continue
 
-        data_path = DATASETS[ds_name]["all"]
+        # data_path = DATASETS[ds_name]["all"]
+        data_path = DATASETS[ds_name][""]
         print(f"\n📂 Đang nạp 100% dữ liệu miền nguồn [{ds_name.upper()}]: {data_path}")
 
         X_all = load_dataset_all_tensor(data_path)
