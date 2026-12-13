@@ -83,7 +83,7 @@ def main():
             continue
 
         # data_path = DATASETS[ds_name]["all"]
-        data_path = DATASETS[ds_name][""]
+        data_path = DATASETS[ds_name]["train"]
         print(f"\n📂 Đang nạp 100% dữ liệu miền nguồn [{ds_name.upper()}]: {data_path}")
 
         X_all = load_dataset_all_tensor(data_path)
