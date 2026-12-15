@@ -87,6 +87,7 @@ plots/
 
 document/*
 !document/ssl_implementation_docs
+!document/0_report/
 
 
 # Giữ lại file .gitkeep để duy trì cấu trúc thư mục rỗng
