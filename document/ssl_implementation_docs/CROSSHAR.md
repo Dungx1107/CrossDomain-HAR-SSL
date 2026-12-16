@@ -102,7 +102,7 @@ CrossHARPretrainDataset.__getitem__()
 | `models/ssl/hybrid/crosshar/mask_generator.py::SegmentMaskGenerator` | Sinh mask segment liên tục, mặc định `mask_ratio=0.15`. |
 | `models/encoders/builder.py::build_encoder` | Factory cho `standard`, `cnn_transformer`, `vit_1d`, `tstcc`. CrossHAR CLI mặc định hai backbone đầu. |
 | `models/encoders/cnn1d.py::StandardSensorEncoder1D` | 4 block Conv1d/BN/ReLU/MaxPool; đầu ra `(B,128,8)` với input length 128. |
-| `models/encoders/cnn_transformer.py::CNNTransformerEncoder` | CNN stem có hai max-pooling, positional encoding và Transformer; với input length 128 trả `(B,128,32)`. |
+| `models/encoders/cnn_transformer.py::CNNTransformerEncoder` | CNN stem không giảm chiều thời gian, positional encoding và Transformer; với input length 128 trả `(B,128,128)`. |
 | `scripts/03_cross_domain/run_few_shot.py::run_few_shot` | Nạp checkpoint CrossHAR theo source/backbone, lấy `k` mẫu mỗi lớp ở target, gọi transfer trainer. |
 | `scripts/03_cross_domain/run_cross_domain.py::run_fraction_experiment` | Biến thể fraction-based, dùng tỷ lệ mẫu target thay vì k mẫu mỗi lớp. |
 | `engines/transfer/finetune_trainer.py::train_and_eval_finetune` | Nạp encoder state dict, hỗ trợ freeze full/partial/none; validation Macro F1 chỉ có khi runner truyền `val_loader`. |
@@ -269,19 +269,14 @@ sau augmentation (`datasets/crosshar_dataset.py`).
 
 Với `x` shape `(6,128)` và `num_segments=4`:
 
-- `x_neg`: nhân toàn bộ tín hiệu với một scalar
-  `scale_factor = 2.0 + 1.1 * N(0,1)` rồi InstanceNorm. Với scale dương, phép
-  nhân gần như bị triệt tiêu bởi InstanceNorm; scale âm (hiếm nhưng có thể xảy
-  ra) còn đảo dấu tín hiệu đã chuẩn hóa.
+- `x_neg`: tại mỗi timestep, lấy một hệ số Gaussian (mean 2, std 1.1)
+  dùng chung cho sáu kênh, nhân vào tín hiệu rồi áp dụng InstanceNorm.
 - `x_pos`: chia chuỗi thành bốn đoạn dài 32, xáo trộn thứ tự bằng
   `torch.randperm(4)`, cộng jitter `N(0, 0.05)` từng phần tử, rồi InstanceNorm.
 
 Hai view đều giữ shape `(6,128)`. Tên `x_neg`/`x_pos` phản ánh tên biến, nhưng
 loss thực tế coi cặp này là positive pair; không có sampling negative từ dataset
-riêng. Lưu ý implementation hiện lấy negative logits từ mọi phần tử ngoài
-đường chéo self, vì vậy positive pair cũng xuất hiện lần nữa trong nhóm logits
-negative (ngoài cột positive được ghép riêng); đây là chi tiết cần cân nhắc khi
-diễn giải hoặc đối chiếu loss với tài liệu phương pháp.
+riêng. Các view của mẫu khác trong batch đóng vai trò negative.
 
 ## 6. Kiến trúc mô hình
 
@@ -302,9 +297,9 @@ diễn giải hoặc đối chiếu loss với tài liệu phương pháp.
 ```
 
 **CNN-Transformer.** `CNNTransformerEncoder` (`models/encoders/cnn_transformer.py`)
-gồm hai Conv1d `6→64→128`, mỗi tầng theo sau bởi BN/GELU và MaxPool stride 2,
+gồm hai Conv1d `6→64→128`, mỗi tầng theo sau bởi BN/GELU, không pooling,
 sau đó positional encoding và TransformerEncoder 2 layers, 4 heads,
-feed-forward 256. Với input `(B,6,128)`, output thực tế là `(B,128,32)`;
+feed-forward 256. Với input `(B,6,128)`, output thực tế là `(B,128,128)`;
 trainer vẫn dò `feature_dim` và `feature_length` bằng dummy input thay vì
 hard-code chúng.
 
@@ -315,7 +310,7 @@ hard-code chúng.
 ```text
 x_raw (B,6,128)
    -> SegmentMaskGenerator
-   -> x_masked (80% vị trí mask đặt 0, 20% giữ giá trị ban đầu)
+   -> x_masked (đặt 0 toàn bộ vị trí được chọn)
    -> encoder z (B,128,Lf)
    -> TransformerSensorDecoder
    -> x_recon (B,6,Lf), interpolate về 128 nếu cần
@@ -380,9 +375,8 @@ không được tính và không nhận gradient.
 min_segment_len=4)` đặt `int(L * 0.15)` vị trí mask trên mỗi sample. Nó cố
 chọn các đoạn không giao nhau; sau tối đa 200 lần thử, phần thiếu được lấp bằng
 vị trí ngẫu nhiên (`models/ssl/hybrid/crosshar/mask_generator.py`). Mask theo
-thời gian được broadcast cho cả 6 channel. Trong `forward_msm`, mỗi vị trí mask
-được chọn độc lập để thay bằng zero với xác suất 0.8; 20% còn lại giữ giá trị
-gốc. Cả hai nhóm vẫn thuộc mask và đều bị tính vào reconstruction loss.
+thời gian được broadcast cho cả 6 channel. Trong `forward_msm`, toàn bộ vùng
+được chọn được thay bằng zero và chỉ vùng này được tính vào reconstruction loss.
 
 Với mask nhị phân $m_{b,c,t}$ và `x_recon`, loss code là:
 
@@ -407,11 +401,9 @@ sim_matrix = representations @ representations.T / temperature  # (2B,2B)
 ```
 
 Với batch size `B`, positive của hàng `i` là phần tử lệch `+B`, còn positive
-của hàng `B+i` là phần tử lệch `-B`. Self similarity bị loại bằng identity
-mask; mọi phần tử còn lại được flatten thành negative logits. Do mask chỉ loại
-đường chéo, positive similarity cũng còn trong các logits được gọi là negative;
-nó xuất hiện thêm lần nữa ngoài cột positive được ghép riêng. Positive được đặt
-ở cột 0, nhãn của mọi hàng là 0, nên:
+của hàng `B+i` là phần tử lệch `-B`. `NTXentLoss` loại đường chéo self và dùng
+chỉ số của positive làm nhãn. Mỗi hàng còn một positive và `2B-2` negative.
+Nếu viết lại với positive ở cột 0, công thức tương đương là:
 
 $$
 L_r = \operatorname{CE}
@@ -422,8 +414,7 @@ L_r = \operatorname{CE}
 \quad s = \frac{q_i^\top q_j}{\tau},
 \quad \tau=0.2.
 $$
-
-Đây là cách tính trực tiếp tại `models/ssl/hybrid/crosshar/crosshar_model.py::forward_contrastive`.
+Hàm `forward_contrastive` dùng chung `losses/nt_xent.py::NTXentLoss`.
 Không có `detach`, momentum encoder, queue hoặc prototype. Một edge case cần
 lưu ý: projection head có `BatchNorm1d`; nếu train batch chỉ có một mẫu thì
 BatchNorm ở chế độ train không xử lý được batch đó. Runner chỉ dùng `drop_last`
@@ -844,9 +835,9 @@ và giữ giá trị mặc định của trainer.
    vào `dataset_all`; MotionSense ghép train/val/test. Điều này không dùng nhãn
    trong loss, nhưng là transductive exposure nếu báo cáo transfer test như hoàn
    toàn chưa thấy trong pretraining.
-3. **Positive lặp trong logits CR.** Mask chỉ bỏ self-similarity, nên positive
-   pair cũng được dùng lại như một logit negative, ngoài cột positive riêng.
-   Cần xem xét khi so sánh với định nghĩa loss tham chiếu.
+3. **So sánh với checkpoint cũ.** Bản trước giữ nguyên khoảng 20% vùng mask,
+   scale cả cửa sổ bằng một hệ số và đếm positive hai lần. Không so sánh trực tiếp
+   giá trị loss giữa hai phiên bản.
 4. **Tên `x_neg` có thể gây hiểu nhầm.** Nó là một view của positive pair trong
    loss, không phải sample negative độc lập.
 5. **`CrossHARClassifier` không nằm trên đường chạy transfer.** Downstream dùng

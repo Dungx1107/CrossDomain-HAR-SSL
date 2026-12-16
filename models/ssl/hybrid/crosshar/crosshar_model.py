@@ -17,6 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from losses.nt_xent import NTXentLoss
 from models.ssl.hybrid.crosshar.mask_generator import SegmentMaskGenerator
 from models.encoders.builder import build_encoder
 
@@ -137,14 +138,14 @@ class CrossHARPretrainModel(nn.Module):
             backbone_type: str = "cnn_transformer",
             in_channels: int = 6,
             feature_dim: int = 128,
-            feature_length: int = 32,
+            feature_length: int = 128,
             mask_ratio: float = 0.15,
             temperature: float = 0.2
     ):
         super().__init__()
         self.feature_dim = feature_dim
         self.feature_length = feature_length
-        self.temperature = temperature
+        self.nt_xent = NTXentLoss(temperature=temperature)
 
         self.encoder = build_encoder(backbone_type=backbone_type, in_channels=in_channels)
         self.mask_generator = SegmentMaskGenerator(mask_ratio=mask_ratio)
@@ -164,14 +165,8 @@ class CrossHARPretrainModel(nn.Module):
         if mask.shape[1] != x_raw.shape[1]:
             mask = mask.expand(-1, x_raw.shape[1], -1)
 
-        x_masked = x_raw.clone()
-
-        # Chia vùng mask thành 2 nhóm: 80% zero, 20% giữ gốc (mask_prob = 0.8)
-        rand = torch.rand((x_raw.size(0), 1, x_raw.size(-1)), device=x_raw.device)
-        zero_region = mask & (rand < 0.8)  # 80% → zero
-        # 20% còn lại: keep_mask = mask & (rand >= 0.8) → giữ nguyên giá trị gốc
-
-        x_masked[zero_region] = 0.0
+        # CrossHAR §3.2.1: đặt 0 toàn bộ vùng dùng để tính masked MSE.
+        x_masked = x_raw.masked_fill(mask, 0.0)
 
         z = self.encoder(x_masked)
         x_recon = self.decoder(z)
@@ -185,7 +180,6 @@ class CrossHARPretrainModel(nn.Module):
         return loss_m, x_recon
 
     def forward_contrastive(self, x_neg: torch.Tensor, x_pos: torch.Tensor) -> torch.Tensor:
-        batch_size = x_neg.size(0)
         z_neg = self.encoder(x_neg)
         z_pos = self.encoder(x_pos)
 
@@ -195,19 +189,7 @@ class CrossHARPretrainModel(nn.Module):
         s_neg = self.proj_head(r_neg)
         s_pos = self.proj_head(r_pos)
 
-        representations = torch.cat([s_neg, s_pos], dim=0)
-        sim_matrix = torch.matmul(representations, representations.T) / self.temperature
-
-        sim_i_j = torch.diag(sim_matrix, batch_size)
-        sim_j_i = torch.diag(sim_matrix, -batch_size)
-        positives = torch.cat([sim_i_j, sim_j_i], dim=0)
-
-        mask_self = torch.eye(2 * batch_size, dtype=torch.bool, device=sim_matrix.device)
-        negatives = sim_matrix[~mask_self].view(2 * batch_size, -1)
-
-        logits = torch.cat([positives.unsqueeze(1), negatives], dim=1)
-        labels = torch.zeros(2 * batch_size, dtype=torch.long, device=sim_matrix.device)
-        return F.cross_entropy(logits, labels)
+        return self.nt_xent(s_neg, s_pos)
 
     def forward(
             self,
@@ -233,7 +215,7 @@ class CrossHARClassifier(nn.Module):
             self,
             encoder: nn.Module,
             feature_dim: int = 128,
-            feature_length: int = 32,
+            feature_length: int = 128,
             num_classes: int = 5,
             dropout: float = 0.3
     ):

@@ -2,7 +2,7 @@
 ===============================================================================
 MODULE: CROSSHAR PHYSICALLY-INFORMED AUGMENTATION & DATASET WRAPPER
 ===============================================================================
-Triển khai đúng 100% đặc tả bài báo CrossHAR:
+Các thành phần dữ liệu cho CrossHAR-style:
 1. Physical3DAugmentation: Ma trận hoán vị 3D (6 góc xoay trực giao) áp dụng
    đồng bộ cho cả 3 trục Acc và 3 trục Gyro.
 2. ChannelInstanceNorm: Chuẩn hóa Instance Normalization trên từng kênh riêng biệt.
@@ -109,14 +109,14 @@ class ContrastiveViewGenerator:
         Input: x shape (C=6, L=128)
         Output: (x_neg, x_pos) đều có shape (C, L)
         """
-        c, l = x.shape
+        length = x.size(-1)
 
-        # 1. View 1 (x^-): Biến đổi biên độ với nhiễu Gauss N(loc=2.0, scale=1.1)
-        scale_factor = torch.randn(1).item() * 1.1 + 2.0
-        x_neg = x * scale_factor
+        # Mỗi timestep có một hệ số riêng, dùng chung cho cả Acc và Gyro.
+        scale = torch.randn(length, device=x.device, dtype=x.dtype) * 1.1 + 2.0
+        x_neg = x * scale
 
         # 2. View 2 (x^+): Permute segments + Thêm nhiễu ngẫu nhiên
-        seg_len = l // self.num_segments
+        seg_len = length // self.num_segments
         # Cắt thành các khối và xáo trộn thứ tự các khối
         segments = [x[:, i * seg_len:(i + 1) * seg_len] for i in range(self.num_segments)]
         perm_indices = torch.randperm(self.num_segments).tolist()
