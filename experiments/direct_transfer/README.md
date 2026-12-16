@@ -131,3 +131,88 @@ các lần fine-tuning đã hoàn tất. Giữ đường dẫn Input như cũ đ
 Test nguồn sau SSL all-source là phép đo mô tả, không khẳng định chưa từng thấy
 tín hiệu test nguồn. HHAR Phone/Watch có thể chung người/phiên; chuyển thiết bị
 không tự động đồng nghĩa kiểm định người mới hoàn toàn độc lập.
+
+## Các cell đầy đủ khi đã clone GitHub trên Kaggle
+
+`prepare_kaggle.py` tìm đầu vào đã giải nén trong `/kaggle/input`, từ chối lựa
+chọn mơ hồ, kiểm tra tám split, năm lớp, đủ 100 mẫu/lớp train, giá trị hữu hạn,
+GPU và nạp strict/forward 24 checkpoint Standard. Nó chỉ tạo symlink và manifest
+trong Working, không sao chép hay sửa checkpoint gốc và không huấn luyện.
+Nếu thiếu PyTorch/dependency, lỗi được báo trước khi bắt đầu batch thí nghiệm.
+Nếu không có config bên cạnh weights, không thể xác minh chỉ từ weights rằng
+SSL đã dùng dataset_all; chương trình ghi rõ giới hạn đó.
+
+Sau cell clone/cài requirements, chạy:
+
+```bash
+%%bash
+set -euo pipefail
+cd /kaggle/working/CrossDomain-HAR-SSL
+test -f experiments/direct_transfer/prepare_kaggle.py
+python -u experiments/direct_transfer/prepare_kaggle.py 2>&1 | tee /kaggle/working/direct_preflight.log
+```
+
+Nếu `test -f` thất bại, phiên bản GitHub đã clone chưa có helper mới. Cần đưa
+helper lên GitHub và pull phiên bản mới (hoặc upload helper vào clone), không
+phải do `.gitignore` bỏ qua thư mục experiments.
+
+Khi preflight in READY, kiểm tra kế hoạch:
+
+```bash
+%%bash
+set -euo pipefail
+cd /kaggle/working/CrossDomain-HAR-SSL
+export CHECKPOINT_ROOT=/kaggle/working/direct_inputs/ssl_pretrain
+export PROCESSED_ROOT=/kaggle/working/direct_inputs/processed
+bash experiments/direct_transfer/run.sh --dry-run
+```
+
+Chạy smoke test vào đầu ra **riêng**; hai epoch chỉ kiểm tra đường chạy,
+không phải kết quả để đưa vào báo cáo:
+
+```bash
+%%bash
+set -euo pipefail
+cd /kaggle/working/CrossDomain-HAR-SSL
+export CHECKPOINT_ROOT=/kaggle/working/direct_inputs/ssl_pretrain
+export PROCESSED_ROOT=/kaggle/working/direct_inputs/processed
+bash experiments/direct_transfer/run.sh --methods tstcc --sources uci_har \
+  --budgets 100 --seeds 42 --epochs 2 --output /kaggle/working/direct_smoke \
+  2>&1 | tee /kaggle/working/direct_smoke.log
+```
+
+Chạy chính thức; chạy lại cell này để tiếp tục đúng cấu hình:
+
+```bash
+%%bash
+set -euo pipefail
+cd /kaggle/working/CrossDomain-HAR-SSL
+export CHECKPOINT_ROOT=/kaggle/working/direct_inputs/ssl_pretrain
+export PROCESSED_ROOT=/kaggle/working/direct_inputs/processed
+bash experiments/direct_transfer/run.sh 2>&1 | tee -a /kaggle/working/direct_transfer_run.log
+```
+
+Tùy chọn tạo gói tải về sau khi chạy xong (không cần gói checkpoint SSL gốc):
+
+```bash
+%%bash
+set -euo pipefail
+cd /kaggle/working
+python -m pip freeze > direct_environment.txt
+git -C CrossDomain-HAR-SSL rev-parse HEAD > direct_code_commit.txt
+zip -r -q direct_transfer_results.zip outputs_evaluation/direct_transfer \
+  direct_inputs/input_manifest.json direct_preflight.log direct_transfer_run.log \
+  direct_environment.txt direct_code_commit.txt
+```
+
+Tải gói kết quả hoặc lưu Notebook Version có outputs trước khi kết thúc phiên;
+Working của phiên tương tác không phải bản sao lưu tự động. Tệp ZIP chứa cả
+mô hình đã fine-tune để hỗ trợ chạy tiếp; không trộn `direct_smoke` vào số liệu.
+
+Nếu có nhiều bản trùng tên, tạo JSON overrides, ví dụ
+`{"checkpoint/tstcc/uci_har": "/kaggle/input/.../tstcc_standard_encoder_pretrained_uci_har.pt"}`,
+rồi chạy `prepare_kaggle.py --overrides /kaggle/working/input_overrides.json`.
+Các khóa dữ liệu có dạng `data/uci_har/train`. Nếu chỉ chạy bốn phương pháp,
+truyền cùng danh sách `--methods tstcc tstcc_swav crosshar tstcc_pcl` cho cả
+preflight, dry-run và run chính thức. Không tự chọn một bản weights trùng tên
+vì có thể đó là checkpoint clean hoặc một lần chạy khác.

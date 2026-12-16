@@ -1,6 +1,6 @@
 # Báo cáo nghiên cứu: Học biểu diễn tự giám sát cho nhận dạng hoạt động xuyên miền
 
-> **Phạm vi báo cáo.** Báo cáo tổng hợp lý thuyết cần thiết và mô tả implementation hiện có trong repository. Các phát biểu về kiến trúc, hyperparameter, tensor và protocol được đối chiếu với code trong `config/`, `datasets/`, `models/`, `losses/`, `engines/` và `scripts/`. Báo cáo không chạy lại huấn luyện; mục 9.4 chỉ tóm tắt có giới hạn các metric đã lưu trong CSV tổng hợp.
+> **Phạm vi báo cáo.** Báo cáo tổng hợp lý thuyết và implementation trong repository, đối chiếu code với các snapshot thực nghiệm. Mục 9.4 giữ khảo sát biến thể TS-TCC; mục 9.5 bổ sung supervised in-domain đã hoàn tất 20 lượt và so sánh theo miền đích với SSL. Cấu hình hiện tại không được dùng thay cho config của run lịch sử. Hướng dẫn vận hành nằm trong [tài liệu dự án](../docs/PROJECT_GUIDE.md) và [quy trình thực nghiệm](../docs/EXPERIMENTS.md).
 
 ## 1. Tổng quan nghiên cứu
 
@@ -23,7 +23,7 @@ Do đó, cùng một hoạt động có thể tạo ra tín hiệu khác nhau gi
 
 ### 1.3. Mục tiêu và phạm vi thực tế của repository
 
-Mục tiêu có thể xác minh từ code là **so sánh các encoder được pretrain tự giám sát riêng trên từng domain, sau đó chuyển encoder sang target để huấn luyện phân loại với một lượng nhãn target giới hạn**. Năm nhánh pretraining có entry point, model và trainer là:
+Mục tiêu có thể xác minh từ code là **so sánh các encoder được pretrain tự giám sát riêng trên từng domain, sau đó chuyển encoder sang target để huấn luyện phân loại với một lượng nhãn target giới hạn**. Sáu cấu hình pretraining được tổ chức thành các nhóm:
 
 1. TS-TCC (`tstcc`);
 2. PCL (`pcl`);
@@ -378,7 +378,7 @@ Encoder builder còn cho phép chọn backbone per method, nhưng **không có n
 1. **Tiền xử lý:** đọc hoặc tạo tensor cửa sổ, đồng bộ label mapping về lớp chung, lưu `.pt`.
 2. **Chia cửa sổ:** 128 timestep, stride 64 đối với MotionSense và HHAR; UCI-HAR đã cung cấp sẵn các window 128 timestep.
 3. **Chuẩn hóa/đồng nhất:** chuyển input downstream về `(N,6,128)`; tuy nhiên, không có một standardization chung cho mọi dataset. Riêng CrossHAR pretraining dùng instance normalization theo cửa sổ, còn downstream `load_data()` chỉ đổi layout/kiểu dữ liệu.
-4. **Source SSL pretraining:** CLI các method đọc `DATASETS[source]["all"]`, không chỉ `train.pt`. Nhãn bị bỏ khỏi objective cho TS-TCC/SwAV; PCL có thể dùng nhãn theo dõi NMI; CrossHAR lọc năm lớp bằng label trước khi SSL.
+4. **Source SSL pretraining:** runner hiện tại của TS-TCC/SwAV/CrossHAR-style đọc `train.pt`; PCL và hai hybrid đọc `DATASETS[source]["all"]`. Checkpoint lịch sử có cả nhóm train-source và all-source, cần xác nhận config của run. Nhãn không đi vào activity objective của TS-TCC/SwAV; PCL có thể dùng nhãn theo dõi NMI; CrossHAR lọc năm lớp bằng label trước SSL.
 5. **Transfer encoder:** checkpoint thường chỉ chứa `encoder.state_dict()`. Target classifier head được khởi tạo mới.
 6. **K-shot sampling:** `sample_k_shot()` lấy đúng \(k\) mẫu mỗi lớp trên target train, với NumPy generator khởi tạo theo seed.
 7. **Downstream training:** classifier dùng CrossEntropy; LP đóng băng encoder weights, partial mở block cuối, FT mở toàn encoder.
@@ -389,11 +389,12 @@ Encoder builder còn cho phép chọn backbone per method, nhưng **không có n
 | Protocol | Định nghĩa | Trạng thái trong repository |
 |---|---|---|
 | Same-domain evaluation | Pretrain và downstream cùng dataset/domain | Có thể tạo cặp source/target trùng tên trong runner nếu checkpoint và files tồn tại, nhưng không phải protocol cross-domain riêng được `run_few_shot.py` tự kiểm tra. |
+| Supervised in-domain full-label | Học từ đầu, không SSL, toàn bộ train của từng miền | Đã chạy 4 miền × 5 seed bằng `experiments/supervised_in_domain/run.py`, chọn checkpoint bằng val rồi test. |
 | Cross-domain evaluation | Encoder source được dùng để học classifier trên domain target khác | Là protocol chính trong `run_few_shot.py`, dùng cặp có hướng `source:target`. |
 | Few-shot adaptation | Dùng \(k\) nhãn mỗi lớp từ target train | Được triển khai; `k=10` tương ứng 10/lớp, không phải 10 tổng. Với 5 lớp chung là 50 mẫu train. |
 | Full-data target adaptation | Dùng toàn bộ nhãn target train | Không phải nhánh trong `run_few_shot.py`; cần protocol/baseline riêng nếu muốn so sánh. |
 
-**Lưu ý split/transductive source.** Các file `dataset_all.pt` được tạo bằng cách gộp split source train, validation và test (UCI/MotionSense/HHAR). SSL trainer nạp `all`, nên pretraining nhìn thấy các cửa sổ source từ các split downstream, dù không sử dụng activity labels trong loss thông thường. Đây là source-domain unlabeled/transductive pretraining, không phải pretraining chỉ trên source train. Trong cross-domain transfer, target test vẫn được dùng để đánh giá, không được dùng trong few-shot sampling; tuy nhiên nên mô tả rõ việc dùng toàn bộ source waveform để tránh tuyên bố protocol inductive quá mức.
+**Lưu ý split/transductive source.** File `dataset_all.pt` gộp split source train, validation và test. Chỉ những run thực sự nạp `all` mới có phạm vi tiếp xúc này; không áp dụng mô tả đó cho run train-source. Trong cross-domain transfer, target-test không được dùng trong K-shot sampling, nhưng các hướng HP↔HW có thể chung người hoặc phiên dù khác thiết bị. Cần xác nhận input checkpoint và sự độc lập người/phiên trước khi gọi một hướng là kiểm định inductive nghiêm ngặt.
 
 **Checkpoint và tiêu chí chọn không đồng nhất:** TS-TCC chọn min train loss; standalone PCL lưu encoder epoch cuối; standalone SwAV chọn train loss sau warm-up; CrossHAR chọn theo loss trên `X_all` được dùng làm train; TS-TCC+PCL lưu epoch cuối; TS-TCC+SwAV chọn train loss sau warm-up và đồng thời lưu last checkpoint. So sánh phương pháp cần ghi rõ quy tắc checkpoint thay vì giả định cùng validation criterion.
 
@@ -419,7 +420,7 @@ Một chi tiết cần rà soát thêm trong HHAR: `resample_recording()` tách 
 
 ### 7.3. Taxonomy và cân bằng lớp
 
-Target evaluation dùng năm lớp chuẩn: Walking, Upstairs, Downstairs, Sitting, Standing. UCI-HAR có thêm Laying, MotionSense có thêm Jogging; downstream lọc các nhãn ngoài `[0,5)`. HHAR gốc có nhãn khác như biking/null nhưng script project chỉ giữ năm lớp chung. Tuy nhiên, TS-TCC/PCL/SwAV standalone nạp `dataset_all.pt` mà không lọc 5 lớp chung ở wrapper; các mẫu UCI Laying và MotionSense Jogging có thể vẫn tham gia SSL source. Vì vậy cần phân biệt taxonomy của objective pretraining với taxonomy classifier downstream.
+Target evaluation dùng năm lớp chuẩn: Walking, Upstairs, Downstairs, Sitting, Standing. UCI-HAR có thêm Laying, MotionSense có thêm Jogging; downstream lọc các nhãn ngoài `[0,5)`. HHAR gốc có nhãn khác như biking/null nhưng script project chỉ giữ năm lớp chung. TS-TCC/PCL/SwAV standalone không mặc định lọc 5 lớp trong wrapper, nên lớp thứ sáu có thể tham gia SSL dù runner đọc train hay all. Cần phân biệt taxonomy của objective pretraining với taxonomy classifier downstream.
 
 ## 8. Evaluation protocol
 
@@ -504,6 +505,30 @@ Notebook [`compare_tstcc_lstm_lct_tcct_fft.ipynb`](../scripts/05_analysis/compar
 | `uci_har` | 91.79 | 90.55 | -1.24 | 80.90 | 73.72 | -7.18 |
 
 Gộp bình quân 12 hướng chuyển giao, Macro F1 trung bình là `71.91 → 70.18` ở full fine-tuning (Δ `-1.74` điểm) và `65.30 → 58.33` ở linear probing (Δ `-6.97` điểm). Như vậy bảng hiện có **không** cho thấy cấu hình Conv-LSTM/FFT/TCCT cải thiện đồng đều: chỉ có mức tăng nhỏ ở target MotionSense với full fine-tuning; baseline cao hơn ở ba target còn lại và ở cả bốn target với linear probing. Đây là mô tả trên các kết quả sẵn có, không chứng minh nguyên nhân do backbone, FFT hay TCCT riêng lẻ; cần ablation kiểm soát và xác nhận seed/protocol trước khi đưa ra kết luận nhân quả.
+
+### 9.5. Supervised in-domain full-label và đối chiếu SSL
+
+Baseline mới dùng [Standard supervised runner](../experiments/supervised_in_domain/run.py), khởi tạo encoder và classifier ngẫu nhiên. Mỗi miền huấn luyện bằng toàn bộ train, chọn checkpoint có validation macro-F1 cao nhất rồi đánh giá test. Không nạp SSL checkpoint, không lấy mẫu K-shot, không gộp val/test vào train. Năm seed `42,100,2024,7,99` giữ nguyên split theo subject, thay khởi tạo/shuffle/dropout; tổng cộng 20 mô hình đã hoàn tất.
+
+AdamW dùng LR 1e-3, weight decay 1e-4, batch 64, tối đa 100 epoch; early stopping patience 15, scheduler theo val F1 giảm LR một nửa sau 5 epoch không cải thiện. Encoder và head có 80.453 tham số có thể học. Mean và population SD (`ddof=0`) được tính từ metric chưa làm tròn của năm summary, sau khi đối chiếu saved predictions và epoch tốt nhất.
+
+| Cấu hình | UCI-HAR | MotionSense | HHAR-Phone | HHAR-Watch |
+|---|---:|---:|---:|---:|
+| Supervised full-label | **92.32 ± 0.84** | **83.33 ± 4.07** | **83.15 ± 3.16** | **45.26 ± 5.64** |
+| TS-TCC 100-shot FT | 91.79 ± 0.51 | 82.95 ± 1.60 | 72.82 ± 2.85 | 40.10 ± 2.70 |
+| SwAV 100-shot FT | 90.83 ± 0.46 | 82.57 ± 2.07 | 72.39 ± 2.59 | 35.34 ± 2.48 |
+| PCL 100-shot FT | 91.70 ± 0.56 | 81.49 ± 2.37 | 71.03 ± 3.13 | 37.94 ± 3.32 |
+| CrossHAR-style 100-shot FT | 91.27 ± 0.67 | 77.45 ± 1.87 | 71.50 ± 1.31 | 39.80 ± 2.09 |
+| TS-TCC × SwAV 100-shot FT | 91.61 ± 0.55 | 82.98 ± 1.61 | 71.92 ± 1.86 | 38.35 ± 3.61 |
+| TS-TCC × PCL 100-shot FT | 91.42 ± 0.56 | 81.62 ± 2.24 | 73.64 ± 3.37 | 37.39 ± 2.91 |
+
+Mọi ô dùng macro-F1 (%). Sáu cấu hình SSL giữ cùng Standard và dùng đủ **3/3 nguồn đối ứng theo từng đích**, năm seed. Mean lấy từ summary nguồn; SD tính trên năm trung bình nguồn theo seed, không lấy trung bình SD từng hướng. Supervised chỉ có một mốc theo đích, không nhân bản thành ba lượt độc lập.
+
+So sánh này cho thấy mức điểm SSL 100-shot gần baseline full-label ở UCI/MS hơn ở HP, nhưng không chứng minh tác động riêng của tiền huấn luyện. Supervised dùng đầy đủ nhãn và chọn epoch bằng val; SSL có dữ liệu nguồn và giữ epoch cuối theo protocol lịch sử. Chưa có scratch K-shot cùng tập hỗ trợ và quy tắc lựa chọn checkpoint. Do đó baseline không được gọi là trần tuyệt đối, không dùng để suy rằng chuyển giao luôn thấp hơn hoặc để tuyên bố ý nghĩa thống kê.
+
+HW có SD 5.64 điểm phần trăm và F1 qua seed 37.32–53.64%; cần giữ cảnh báo biến thiên thay vì dùng seed 42 đại diện. Ngay supervised cùng miền vẫn có mức test thấp: ma trận gộp năm seed cho thấy 71.40% Sitting→Standing và 62.31% Upstairs→Downstairs. Chưa tách được tác động subject, vị trí cảm biến và preprocessing, nên không quy toàn bộ khó khăn cho bước chuyển giao.
+
+Chi tiết từng seed, accuracy, provenance và lệnh tổng hợp nằm trong [RESULTS](../docs/RESULTS.md). Kết quả source-only direct transfer được giữ thành kịch bản riêng, loại `source_test` khi so cross-domain, không gộp với bảng trên.
 
 ## 10. Tài liệu tham khảo
 

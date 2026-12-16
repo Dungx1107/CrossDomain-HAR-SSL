@@ -122,11 +122,15 @@ giữa “class có trong repository” và “đường chạy thực tế”.
 `run_pretrain_crosshar.py` dùng key từ `config/datasets/registry.py::DATASETS`:
 
 ```text
-motion_sense -> data/processed/motion_sense/dataset_all.pt
-uci_har      -> data/processed/uci_har/dataset_all.pt
-hhar_phone   -> data/processed/hhar_phone/dataset_all.pt
-hhar_watch   -> data/processed/hhar_watch/dataset_all.pt
+motion_sense -> data/processed/motion_sense/train.pt
+uci_har      -> data/processed/uci_har/train.pt
+hhar_phone   -> data/processed/hhar/hhar_phone/train.pt
+hhar_watch   -> data/processed/hhar/hhar_watch/train.pt
 ```
+
+Đây là split runner hiện tại đang đọc. Các run all-source lịch sử được xác
+định bằng config checkpoint và có thể dùng `dataset_all.pt`; không đồng nhất
+nhóm lịch sử đó với đường chạy train-source hiện tại.
 
 Mỗi file được kỳ vọng là dictionary có ít nhất:
 

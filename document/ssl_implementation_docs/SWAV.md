@@ -194,10 +194,14 @@ DataLoader(
 
 | Key trong registry | File data |
 |---|---|
-| `uci_har` | `data/processed/uci_har/dataset_all.pt` |
-| `motion_sense` | `data/processed/motionsense/dataset_all.pt` |
-| `hhar_phone` | `data/processed/hhar/phone/dataset_all.pt` |
-| `hhar_watch` | `data/processed/hhar/watch/dataset_all.pt` |
+| `uci_har` | `data/processed/uci_har/train.pt` |
+| `motion_sense` | `data/processed/motion_sense/train.pt` |
+| `hhar_phone` | `data/processed/hhar/hhar_phone/train.pt` |
+| `hhar_watch` | `data/processed/hhar/hhar_watch/train.pt` |
+
+Các đường dẫn trên là đầu vào **runner hiện tại** (`ds_info["train"]`). Nhóm
+all-source lịch sử dùng `dataset_all.pt`; xác nhận từ config của checkpoint,
+không diễn giải mọi kết quả SwAV là cùng một split.
 
 ### 3.2. Pipeline tensor qua SwAV
 

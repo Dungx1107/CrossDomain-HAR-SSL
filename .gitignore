@@ -87,7 +87,9 @@ plots/
 
 document/*
 !document/ssl_implementation_docs
-!document/0_report/
+document/0_report/
+document/references/notes/gvhd.txt
+
 
 
 # Giữ lại file .gitkeep để duy trì cấu trúc thư mục rỗng
@@ -101,10 +103,6 @@ document/*
 
 # VS Code
 .vscode/
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
 
 # OS Specific
 .DS_Store
@@ -119,5 +117,3 @@ document/*
 .cache/
 .uv/
 .triton/
-
-document/references/notes/gvhd.txt

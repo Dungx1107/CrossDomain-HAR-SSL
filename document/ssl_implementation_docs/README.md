@@ -4,6 +4,12 @@ Tài liệu này là điểm vào cho các hướng dẫn chi tiết trong thư 
 ở đây được đọc từ CLI, config và trainer của repository; chúng mô tả **mặc định
 hiện tại**, không chứng minh rằng một lần chạy lịch sử đã dùng đúng cấu hình đó.
 
+Tài liệu tổng thể bổ sung: [thiết kế dự án](../../docs/PROJECT_GUIDE.md),
+[quy trình thực nghiệm](../../docs/EXPERIMENTS.md) và
+[kết quả supervised/SSL](../../docs/RESULTS.md). Baseline supervised hiện dùng
+[runner độc lập](../../experiments/supervised_in_domain/README.md), đã chạy
+4 miền × 5 seed, không dùng entry point baseline cũ.
+
 > **Cách xác nhận cấu hình của một run đã chạy:** lưu nguyên lệnh CLI và kiểm
 > tra `config.json` trong thư mục checkpoint. Một số runner hiện không ghi mọi
 > lựa chọn như `tc_type`/augmentation vào cùng một file; TS-TCC ghi thêm
@@ -79,11 +85,14 @@ python scripts/00_preprocess/check_data_quality.py
 
 Đầu ra và đường dẫn chính xác do
 [`config/datasets/registry.py`](../../config/datasets/registry.py) cùng từng
-dataset config quyết định. Pretraining SSL thông thường đọc `DATASETS[key]["all"]`
-(`dataset_all.pt`); downstream đọc split `train`/`test`. Các key hiện được
-đăng ký là `uci_har`, `motion_sense`, `hhar_phone`, `hhar_watch`.
+dataset config quyết định. **Runner hiện tại** của TS-TCC, SwAV và CrossHAR-style
+đọc `train.pt`; PCL và hai hybrid đọc `DATASETS[key]["all"]` (`dataset_all.pt`).
+K-shot downstream đọc `train`/`test`, supervised in-domain đọc đủ
+`train`/`val`/`test`. Các key là `uci_har`, `motion_sense`, `hhar_phone`,
+`hhar_watch`. Checkpoint lịch sử có thể thuộc run all-source hoặc train-source;
+xác định theo snapshot của run, không theo default đang có trong code.
 
-Trước khi chạy, xác nhận các file `all` của source domain và file split của
+Trước khi chạy, xác nhận file nguồn mà runner thực sự đọc và file split của
 target tồn tại. Kiểm tra shape input tương thích với `(N, 6, 128)` và nhãn
 được mã hóa theo quy ước preprocessing. Riêng CrossHAR lọc nhãn 0–4 trong
 runner trước khi huấn luyện; các phương pháp SSL khác không dùng nhãn loss.

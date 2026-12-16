@@ -114,7 +114,9 @@ checkpoints/ssl_pretrain/tstcc/<dataset_name>/<backbone_type>/
     tstcc_<backbone>_encoder_pretrained_<dataset>.pt
 ```
 
-**Dataset registry** được đọc từ `config/datasets/registry.py` → `DATASETS[name]["all"]`.
+**Dataset registry:** runner hiện tại đọc `config/datasets/registry.py` →
+`DATASETS[name]["train"]`. Checkpoint all-source lịch sử phải xác nhận bằng
+config của chính run, không suy từ runner hiện tại.
 
 ### 2.3. Config tập trung — TSTCCConfig
 
@@ -196,14 +198,17 @@ Hàm này nhận toàn bộ tham số và điều phối:
 
 | Tên trong code | Key trong registry | File data |
 |---|---|---|
-| `uci_har` | `DATASETS["uci_har"]["all"]` | `data/processed/uci_har/dataset_all.pt` |
-| `motion_sense` | `DATASETS["motion_sense"]["all"]` | `data/processed/motionsense/dataset_all.pt` |
-| `hhar_phone` | `DATASETS["hhar_phone"]["all"]` | `data/processed/hhar/phone/dataset_all.pt` |
-| `hhar_watch` | `DATASETS["hhar_watch"]["all"]` | `data/processed/hhar/watch/dataset_all.pt` |
+| `uci_har` | `DATASETS["uci_har"]["train"]` | `data/processed/uci_har/train.pt` |
+| `motion_sense` | `DATASETS["motion_sense"]["train"]` | `data/processed/motion_sense/train.pt` |
+| `hhar_phone` | `DATASETS["hhar_phone"]["train"]` | `data/processed/hhar/hhar_phone/train.pt` |
+| `hhar_watch` | `DATASETS["hhar_watch"]["train"]` | `data/processed/hhar/hhar_watch/train.pt` |
 
 > **Lưu ý:** Key trong registry là `"motion_sense"` (có underscore), không phải `"motionsense"`.
 
-Dùng `dataset_all.pt` (toàn bộ dữ liệu không tách train/val/test) cho SSL pretraining.
+Runner hiện tại dùng `train.pt`. File `dataset_all.pt` là đầu vào của nhóm
+all-source lịch sử; không thay thế hai điều kiện này khi đối chiếu. Hàm
+trainer nhận `data_path` trực tiếp, nên lời gọi hàm riêng vẫn cần được lưu
+cùng config để biết file nào thực sự đã dùng.
 
 ### 3.2. Định dạng file `.pt`
 
