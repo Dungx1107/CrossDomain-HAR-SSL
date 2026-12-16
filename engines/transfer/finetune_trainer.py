@@ -70,6 +70,11 @@ def _train_one_epoch(
 ) -> float:
     """Chạy 1 epoch, trả về train loss trung bình theo batch."""
     model.train()
+    # Strict linear probing: requires_grad=False không đóng băng thống kê BN
+    # hoặc tắt dropout. Áp dụng lại eval sau mỗi model.train() để encoder
+    # giữ nguyên representation; classifier vẫn ở chế độ train.
+    if not any(p.requires_grad for p in model.encoder.parameters()):
+        model.encoder.eval()
     total_loss, num_batches = 0.0, 0
     for x_batch, y_batch in loader:
         x_batch, y_batch = x_batch.to(device), y_batch.to(device)
