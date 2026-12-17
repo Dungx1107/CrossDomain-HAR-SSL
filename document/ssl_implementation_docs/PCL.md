@@ -2,7 +2,9 @@
 
 > **Phạm vi.** Tài liệu mô tả implementation PCL hiện có trong repository
 > `CrossDomain-HAR-SSL`, không khẳng định mọi chi tiết trùng khớp hoàn toàn với
-> bài báo gốc. Đường dẫn trong tài liệu tính từ thư mục gốc của repository.
+> bài báo gốc. Runner hiện tại lấy split `train.pt` từ dataset registry; không
+> mặc định dùng `dataset_all.pt` hay gộp train/val/test. Đường dẫn trong tài liệu
+> tính từ thư mục gốc.
 
 ## 1. Tổng quan
 
@@ -41,7 +43,7 @@ diễn trước khi dùng mục tiêu prototype.
 ### 1.3. Pipeline tổng thể
 
 ```text
-train.pt miền nguồn (samples; nhãn tùy chọn, chỉ phục vụ theo dõi NMI)
+source/train.pt (samples; nhãn tùy chọn, chỉ phục vụ theo dõi NMI)
         |
         v
 PCLDatasetWrapper: weak view, strong view, sample index
@@ -88,7 +90,8 @@ PCLDatasetWrapper: weak view, strong view, sample index
 Với batch kích thước `B`, số kênh `C`, độ dài chuỗi `T`, chiều feature `F` và
 chiều projection `D`:
 
-1. **Nạp dữ liệu:** wrapper đọc tensor `samples` từ file `.pt` hoặc tensor đã
+1. **Nạp dữ liệu:** `run_pretrain_pcl.py` lấy `DATASETS[name]["train"]` từ
+   `config/datasets/registry.py`; wrapper đọc tensor `samples` từ file `.pt` hoặc tensor đã
    truyền vào. `ContrastiveDatasetWrapper` sinh hai view `(x_weak, x_strong)`;
    `PCLDatasetWrapper` thêm `idx` để trainer tra assignment của đúng mẫu trong
    batch. Dạng input mà augmentation/backbone thường dùng là `(B, 6, 128)`.
@@ -100,7 +103,10 @@ chiều projection `D`:
    có shape `(B, D)`.
 4. **Queue:** buffer `(Q, D)` lưu key từ các batch trước làm mẫu âm cho
    InfoNCE. Sau mỗi bước optimizer, key mới được đưa vào queue FIFO; con trỏ
-   quay vòng và ghi đè các key cũ nhất.
+   quay vòng và ghi đè các key cũ nhất. Runner giới hạn `Q` theo số mẫu trong
+   source train split (`N`), rồi làm
+   tròn xuống bội số batch size (nhưng không nhỏ hơn một batch):
+   `Q = max(B, floor(min(Q_requested,N)/B) * B)`.
 5. **E-step:** ở đầu mỗi epoch sau warm-up, momentum encoder chạy ở chế độ eval
    trên toàn bộ mẫu gốc. Embedding được gom cụm riêng cho từng `K_m`; kết quả
    gồm centroid, assignment theo thứ tự dataset, density và kích thước cụm.
@@ -111,6 +117,42 @@ chiều projection `D`:
 > 128)` cho E-step. Phần sinh view của lớp cha lấy nguyên `samples[idx]`, nên dữ
 > liệu đưa vào training augmentation cũng cần ở layout mà augmentation mong đợi
 > (thông thường `(N, 6, 128)`). Kiểm tra layout của `.pt` nếu gặp lỗi shape.
+
+### 3.1. Backbone được runner hỗ trợ
+
+CLI PCL nhận bảy backbone; tất cả phải cho 128 feature channels theo
+`PCLConfig.FEATURE_DIM`. Nếu encoder trả sequence `(B,F,T')`, PCL gộp trục thời
+gian bằng `AdaptiveAvgPool1d(1)` trước projection head.
+
+| `--backbone` | Encoder | Đặc điểm |
+|---|---|---|
+| `standard` | `StandardSensorEncoder1D` | CNN 1D chuẩn, mặc định. |
+| `tstcc` | `TSTCCEncoder` | CNN 3 block của TS-TCC. |
+| `cnn_transformer` | `CNNTransformerEncoder` | CNN + Transformer. |
+| `vit_1d` | `ViT1DEncoder` | Patch embedding + Transformer 1D. |
+| `cnn_lstm` | `CNNLSTMEncoder` | CNN rồi LSTM một chiều. |
+| `cnn_lstm_il` | `InterleavedCNNLSTMEncoder` | LSTM một chiều đan sau các block CNN. |
+| `tstcc_lstm` | `TSTCCLSTMEncoder` | CNN kiểu TS-TCC với LSTM một chiều sau mỗi block. |
+
+Mọi lựa chọn đều dùng cùng PCL projection dimension `64`; chọn backbone không
+đổi clustering, loss hay số epoch mặc định.
+
+Query và momentum branches dùng projection head cùng kiến trúc:
+`Linear(128,128) → BatchNorm1d → ReLU → Linear(128,64) → L2 normalize`.
+Momentum encoder/head là bản deepcopy, không có gradient; mỗi batch cập nhật
+trọng số bằng EMA `m=0.999` trước khi tính key.
+
+### 3.2. Hai view dùng trong train
+
+PCL gọi `TS_TCC_Augmentation` online cho từng sample:
+
+| Branch | View | Augmentation |
+|---|---|---|
+| Query (mặc định) | Strong | Permutation ngẫu nhiên tối đa 5 segment, sau đó Gaussian jitter `sigma=0.8`. |
+| Momentum key | Weak | Scaling mỗi timestep bởi factor `N(loc=2.0, sigma=1.1)`, dùng chung trên 6 channel tại timestep đó. |
+
+`QUERY_VIEW="weak"` đảo hai nhánh. Các giá trị augmentation không được điều
+khiển bởi CLI PCL hiện tại.
 
 ## 4. ProtoNCE và clustering
 
@@ -175,7 +217,11 @@ thể ghi đè một phần cấu hình:
 | `TAU` | `0.2` | Nhiệt độ InfoNCE và mức density trung bình. |
 | `ALPHA` | `10.0` | Làm trơn công thức density theo kích thước cụm. |
 | `CLUSTER_SIZES` | `(200, 100, 50)` | Kích thước cụm trung bình tham chiếu để suy ra số cụm. |
+| `MIN_CLUSTERS` | `2` | Số cụm nhỏ nhất; `K` còn bị chặn tối đa ở khoảng `N/2`. |
 | `KMEANS_ITERS` | `20` | Số vòng Lloyd trong mỗi E-step. |
+| `KMEANS_N_INIT` | `5` | Số khởi tạo; giữ nghiệm có tổng bình phương khoảng cách thấp nhất. |
+| `DENSITY_CLAMP_PERCENTILES` | `(10, 90)` | Cắt density theo percentile trước chuẩn hóa. |
+| `PROTO_MODE` | `"reference"` | Chọn các cột prototype theo cách tương thích reference; `"full"` là ablation dùng mọi centroid. |
 | `MOMENTUM` | `0.999` | Hệ số EMA cho momentum encoder. |
 | `QUEUE_SIZE` | `4096` | Kích thước queue trước khi điều chỉnh theo dataset/batch. |
 | `EPOCHS`, `BATCH_SIZE` | `60`, `64` | Số epoch và batch size mặc định. |
@@ -185,11 +231,18 @@ thể ghi đè một phần cấu hình:
 | `QUERY_VIEW` | `strong` | View query; view còn lại đi qua momentum encoder. |
 | `SEED` | `42` | Seed PyTorch, NumPy và khởi tạo k-means. |
 
+`QUEUE_SIZE` sau khi điều chỉnh được dùng cả làm số key âm của InfoNCE và giới
+hạn tối đa số negative prototypes trong `PROTO_MODE="reference"`. `K_m` thực tế,
+queue size sau điều chỉnh và các tham số run đều được ghi vào `manifest.json`.
+
 ## 6. Chạy pretraining
 
-Script lấy dataset theo key trong `config/datasets/registry.py`; mặc định chạy
-các key `uci_har`, `motion_sense`, `hhar_phone`, `hhar_watch`. Hãy đảm bảo file
-`all` tương ứng trong registry tồn tại trước khi chạy.
+Script lấy `DATASETS[name]["train"]` theo key trong
+`config/datasets/registry.py`; mặc định chạy các key `uci_har`, `motion_sense`,
+`hhar_phone`, `hhar_watch`. PCL hiện tại **không nạp `dataset_all.pt`** trong
+runner chuẩn. Nhãn trong `train.pt` chỉ được dùng để tính NMI định kỳ; loss,
+E-step và cập nhật model chỉ dùng samples. Vì vậy checkpoint PCL này dùng
+source train split; không gộp cả train/validation/test vào SSL pretraining.
 
 Ví dụ chạy một dataset với thiết lập mặc định:
 
@@ -232,24 +285,22 @@ bỏ qua tham số này, số cụm được suy từ `N` và `CLUSTER_SIZES`.
 Đường dẫn checkpoint theo quy ước chung:
 
 ```text
-checkpoints/ssl_pretrain/pcl/<dataset>/<backbone>[_<tag>]/
-    pcl_<backbone>_encoder_pretrained_<dataset>.pt
+checkpoints/ssl_pretrain/pcl/base/<backbone>/<dataset>/<tag-or-default>/encoder.pt
 ```
 
 Ví dụ với `uci_har`, backbone `standard` và tag `exp01`:
 
 ```text
-checkpoints/ssl_pretrain/pcl/uci_har/standard_exp01/
-    pcl_standard_encoder_pretrained_uci_har.pt
+checkpoints/ssl_pretrain/pcl/base/standard/uci_har/exp01/encoder.pt
 ```
 
 Thư mục run còn có thể chứa:
 
 | File | Nội dung |
 |---|---|
-| `config.json` | Tham số run, số cụm thực tế, dữ liệu, thiết bị và phiên bản PyTorch. |
+| `manifest.json` | Tham số run, số cụm thực tế, dữ liệu, thiết bị và seed. |
 | `training_summary.json` | Checkpoint, loss cuối, thời gian train/E-step và peak VRAM nếu dùng CUDA. |
-| `loss_history.csv` | Loss, accuracy, thời gian, thống kê cụm và NMI nếu có nhãn. |
+| `history.csv` | Loss, accuracy, thời gian, thống kê cụm và NMI nếu có nhãn. |
 | `loss_curve.png` | Đồ thị loss, accuracy, entropy cụm và NMI (nếu khả dụng). |
 | `complexity.json` | Độ phức tạp encoder nếu đo được. |
 
@@ -296,8 +347,8 @@ python models/ssl/pcl/clustering.py
 
 ### 8.2. Smoke test pretrain và cross-domain
 
-Smoke test chạy pretrain ngắn trên `uci_har`, sau đó kiểm tra chuyển giao sang
-`motion_sense`. Epoch thứ hai bắt đầu sử dụng prototype loss:
+Smoke test chạy pretrain ngắn trên `uci_har/train.pt`, sau đó kiểm tra chuyển
+giao sang `motion_sense`. Epoch thứ hai bắt đầu sử dụng prototype loss:
 
 ```bash
 python scripts/02_pretrain_ssl/run_pretrain_pcl.py \
@@ -326,7 +377,8 @@ python scripts/03_cross_domain/run_few_shot.py \
 Full benchmark pretrain độc lập trên cả bốn domain rồi dùng từng checkpoint
 source cho ba target còn lại. Bốn domain sinh `4 × 3 = 12` cặp chuyển giao có
 hướng; tag trong `--pretrain_tag` phải trùng chính xác với `--tag` lúc pretrain.
-Đảm bảo dữ liệu `all`, `train` và `test` của cả bốn domain đều khả dụng.
+Đảm bảo file `train.pt` của mỗi source domain đều khả dụng; downstream cần các
+split target tương ứng theo protocol few-shot.
 
 ```bash
 python scripts/02_pretrain_ssl/run_pretrain_pcl.py \

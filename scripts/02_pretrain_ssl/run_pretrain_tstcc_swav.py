@@ -10,7 +10,6 @@ Checkpoint chính: tstcc/<swav_variant>/<backbone>/<source>/<run>/encoder.pt.
 
 import argparse
 import json
-import os
 import sys
 import time
 from pathlib import Path
@@ -27,10 +26,9 @@ from config.datasets.base_dataset_config import BaseDatasetConfig
 from config.methods.tstcc_swav_config import TSTCCSwAVConfig as SwCfg
 from models.encoders.builder import build_encoder
 from utils.complexity import ComplexityAnalyzer
-from utils.checkpoint_paths import ssl_checkpoint_path, temporal_variant
+from utils.checkpoint_paths import get_output_root, ssl_checkpoint_path, temporal_variant
 
-IS_KAGGLE = "KAGGLE_KERNEL_RUN_TYPE" in os.environ
-OUTPUT_ROOT = Path("/kaggle/working") if IS_KAGGLE else PROJECT_ROOT
+OUTPUT_ROOT = get_output_root()
 
 # ================== ARGUMENT PARSER ==================
 parser = argparse.ArgumentParser(description="Pretrain hybrid TS-TCC x SwAV trên HAR datasets")

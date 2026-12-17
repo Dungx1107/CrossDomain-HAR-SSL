@@ -20,24 +20,26 @@ sys.path.insert(0, str(ROOT))
 import torch
 from config.data_paths import DATA_ROOT
 from config.datasets.registry import DATASETS
+from scripts.kaggle._recipes import RECIPES
 from utils.checkpoint_paths import cross_k_shot_dir, get_output_root, run_component, ssl_checkpoint_path
 from utils.data_io import data_sha256
 
 BACKBONES = ("standard", "tstcc", "cnn_transformer", "cnn_lstm", "vit_1d")
-EPOCHS = {"tstcc": 60, "swav": 40, "crosshar": 60}
+EXTENDED_BACKBONES = (*BACKBONES, "cnn_lstm_il", "tstcc_lstm")
+BASELINE_SWEEP = {"tstcc", "swav", "crosshar"}
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("method", choices=EPOCHS)
+    parser.add_argument("method", choices=RECIPES)
     parser.add_argument("--run-id", default="benchmark_v1", type=run_component)
     parser.add_argument("--smoke-only", action="store_true",
                         help="Run only the short smoke test. Omit this flag to run full directly.")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
-    parser.add_argument("--backbones", nargs="+", choices=BACKBONES, default=list(BACKBONES))
+    parser.add_argument("--backbones", nargs="+", choices=EXTENDED_BACKBONES)
     parser.add_argument("--domains", nargs="+", choices=DATASETS, default=list(DATASETS))
     parser.add_argument("--pretrain-epochs", type=int)
-    parser.add_argument("--pretrain-batch", type=int, default=64)
+    parser.add_argument("--pretrain-batch", type=int)
     parser.add_argument("--warmup-msm-epochs", type=int, default=15)
     parser.add_argument("--finetune-epochs", type=int, default=40)
     parser.add_argument("--finetune-batch", type=int, default=16)
@@ -45,8 +47,17 @@ def parse_args():
     parser.add_argument("--seeds", nargs="+", type=int, default=[42, 100, 2024, 7, 99])
     parser.add_argument("--shots", nargs="+", type=int, default=[10, 20, 30, 50, 80, 100])
     args = parser.parse_args()
+    recipe = RECIPES[args.method]
     if args.pretrain_epochs is None:
-        args.pretrain_epochs = EPOCHS[args.method]
+        args.pretrain_epochs = recipe.epochs
+    if args.pretrain_batch is None:
+        args.pretrain_batch = recipe.batch_size
+    if args.backbones is None:
+        args.backbones = list(BACKBONES) if args.method in BASELINE_SWEEP else [recipe.backbone or "standard"]
+    if recipe.backbone and args.backbones != [recipe.backbone]:
+        parser.error(f"{args.method} requires --backbones {recipe.backbone}")
+    if recipe.method in ("swav", "crosshar") and any(backbone not in BACKBONES for backbone in args.backbones):
+        parser.error(f"{recipe.method} only supports {', '.join(BACKBONES)}")
     if min(args.pretrain_epochs, args.finetune_epochs, args.finetune_batch) < 1 or args.pretrain_batch < 2:
         parser.error("Epochs and fine-tune batch must be positive; pretrain batch must be at least 2.")
     if args.method == "crosshar" and not args.smoke_only:
@@ -66,30 +77,46 @@ def parse_args():
 
 
 def commands(args):
+    recipe = RECIPES[args.method]
+
     def pretrain(source, backbone, tag, *, smoke=False):
-        epochs = (2 if args.method == "crosshar" else 1) if smoke else args.pretrain_epochs
+        method = recipe.method
+        smoke_epochs = 2 if method in {"crosshar", "pcl", "tstcc_pcl", "tstcc_swav"} else 1
+        epochs = smoke_epochs if smoke else args.pretrain_epochs
         cmd = [
-            f"scripts/02_pretrain_ssl/run_pretrain_{args.method}.py",
+            f"scripts/02_pretrain_ssl/run_pretrain_{method}.py",
             "--datasets", source, "--backbone", backbone, "--tag", tag,
             "--epochs", str(epochs), "--batch_size", str(8 if smoke else args.pretrain_batch),
             "--seed", str(args.pretrain_seed),
         ]
-        if args.method == "swav":
+        if method in {"swav", "pcl"}:
             cmd.extend(["--device", args.device, "--num_workers", "0" if smoke or args.device == "cpu" else "2"])
-        elif args.method == "crosshar":
+        elif method == "crosshar":
             cmd.extend(["--warmup_msm_epochs", str(1 if smoke else args.warmup_msm_epochs)])
+        elif method in {"tstcc_swav", "tstcc_pcl"}:
+            cmd.extend(["--num_workers", "0" if smoke or args.device == "cpu" else "2"])
+        if recipe.tc_type:
+            cmd.extend(["--tc_type", recipe.tc_type])
+        if recipe.augmentation:
+            cmd.extend(["--aug", recipe.augmentation])
+        if smoke and method in {"pcl", "tstcc_pcl", "tstcc_swav"}:
+            cmd.extend(["--warmup_epochs", "1"])
+            if method in {"pcl", "tstcc_pcl"}:
+                cmd.extend(["--num_clusters", "2", "4"])
         return cmd, epochs
 
     def transfer(source, target, backbone, tag, *, smoke=False):
         shots, seeds = ([10], [args.seeds[0]]) if smoke else (args.shots, args.seeds)
         cmd = [
             "scripts/03_cross_domain/run_few_shot.py",
-            "--method", args.method, "--backbone", backbone, "--pairs", f"{source}:{target}",
+            "--method", recipe.method, "--backbone", backbone, "--pairs", f"{source}:{target}",
             "--pretrain_tag", tag, "--eval_run", tag,
             "--epochs", str(1 if smoke else args.finetune_epochs),
             "--batch_size", str(16 if smoke else args.finetune_batch),
             "--freeze_modes", "none", "--k_shots", *map(str, shots), "--seeds", *map(str, seeds),
         ]
+        if recipe.variant:
+            cmd.extend(["--variant", recipe.variant])
         return cmd, shots, seeds
 
     return pretrain, transfer
@@ -189,6 +216,7 @@ def copy_smoke_split(path, smoke_root, per_class):
 
 
 def smoke_test(args, env, log_dir):
+    recipe = RECIPES[args.method]
     source, target = args.domains[:2]
     backbone = args.backbones[0]
     pretrain, transfer = commands(args)
@@ -205,10 +233,12 @@ def smoke_test(args, env, log_dir):
         smoke_env = {**env, "HAR_DATA_ROOT": str(data), "HAR_OUTPUT_ROOT": str(output)}
         cmd, epochs = pretrain(source, backbone, "smoke", smoke=True)
         launch(cmd, smoke_env, log_dir / "smoke_pretrain.log")
-        verify_pretrain(ssl_checkpoint_path(output, args.method, source, backbone, "smoke"), epochs)
+        checkpoint = ssl_checkpoint_path(output, recipe.method, source, backbone, "smoke", variant=recipe.variant)
+        verify_pretrain(checkpoint, epochs)
         cmd, shots, seeds = transfer(source, target, backbone, "smoke", smoke=True)
         launch(cmd, smoke_env, log_dir / "smoke_cross.log")
-        verify_transfer(cross_k_shot_dir(output, source, target, args.method, backbone, "smoke"), shots, seeds)
+        directory = cross_k_shot_dir(output, source, target, recipe.method, backbone, "smoke", variant=recipe.variant)
+        verify_transfer(directory, shots, seeds)
     print(f"SMOKE PASS: {args.method} / {backbone} / {source} → {target}", flush=True)
 
 
@@ -248,6 +278,7 @@ def check_data(args):
 
 def main():
     args = parse_args()
+    recipe = RECIPES[args.method]
     files = check_data(args)
     output = get_output_root().resolve()
     log_dir = output / "benchmark_logs" / args.method / args.run_id
@@ -284,14 +315,16 @@ def main():
         pretrain, transfer = commands(args)
         for backbone in args.backbones:
             for source in args.domains:
-                checkpoint = ssl_checkpoint_path(output, args.method, source, backbone, args.run_id)
+                checkpoint = ssl_checkpoint_path(output, recipe.method, source, backbone, args.run_id,
+                                                 variant=recipe.variant)
                 cmd, epochs = pretrain(source, backbone, args.run_id)
                 run_job(cmd, env, checkpoint.parent, jobs, log_dir / backbone / f"{source}_pretrain.log",
                         lambda: verify_pretrain(checkpoint, epochs))
                 for target in args.domains:
                     if target == source:
                         continue
-                    directory = cross_k_shot_dir(output, source, target, args.method, backbone, args.run_id)
+                    directory = cross_k_shot_dir(output, source, target, recipe.method, backbone, args.run_id,
+                                                variant=recipe.variant)
                     cmd, shots, seeds = transfer(source, target, backbone, args.run_id)
                     run_job(cmd, env, directory, jobs, log_dir / backbone / f"{source}_to_{target}.log",
                             lambda: verify_transfer(directory, shots, seeds))

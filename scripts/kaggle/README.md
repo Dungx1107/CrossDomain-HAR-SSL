@@ -4,8 +4,7 @@
 chung cho Kaggle và Colab. Smoke, full và ZIP đều tắt mặc định trong notebook;
 bật cờ ở đúng cell cần chạy. Không cần copy các ví dụ bên dưới nếu đã import.
 
-Ba phương pháp có entry point riêng: [TS-TCC](tstcc/run.sh),
-[SwAV](swav/run.sh) và [CrossHAR](crosshar/run.sh). Có hai chế độ độc lập:
+Mỗi workflow có launcher `scripts/kaggle/<workflow>/run.sh`. Có hai chế độ độc lập:
 
 - **Test:** thêm `--smoke-only`. Chạy pretrain và fine-tune ngắn trên một
   backbone, một cặp miền rồi dừng. CrossHAR chạy hai epoch để kiểm tra cả
@@ -14,6 +13,27 @@ Ba phương pháp có entry point riêng: [TS-TCC](tstcc/run.sh),
 - **Full:** chạy **không có** `--smoke-only`. Bắt đầu pretrain ngay, **không
   tự chạy lại smoke**, kể cả khi tiếp tục một lượt cũ. Có encoder nguồn nào
   thì đánh giá sang các miền đích còn lại ngay.
+
+## Workflow có sẵn
+
+| Workflow (`METHOD` trong notebook) | Cấu hình | Backbone mặc định |
+|---|---|---|
+| [`tstcc`](tstcc/run.sh), [`swav`](swav/run.sh), [`crosshar`](crosshar/run.sh) | Ba baseline, dùng để so phương pháp và backbone | 5 backbone chung |
+| [`tstcc_tc_lstm`](tstcc_tc_lstm/run.sh) | Chỉ thay mô-đun temporal contrasting bằng LSTM | `standard` |
+| [`tstcc_fft`](tstcc_fft/run.sh) | Chỉ thay augmentation sang FFT; giữ TC gốc | `standard` |
+| [`tstcc_tcct`](tstcc_tcct/run.sh) | Chỉ thay TC bằng Contrastive Transformer; giữ augmentation gốc | `standard` |
+| [`tstcc_zou`](tstcc_zou/run.sh) | Đủ Conv–LSTM + FFT + Contrastive Transformer; 100 epoch, batch 128 | `tstcc_lstm` |
+| [`tstcc_swav`](tstcc_swav/run.sh), [`tstcc_pcl`](tstcc_pcl/run.sh) | Hai hybrid | `standard` |
+| [`pcl`](pcl/run.sh) | PCL độc lập, để so với TS-TCC–PCL | `standard` |
+
+Sau khi chốt backbone, truyền `--backbones <tên>` cho hybrid và các ablation.
+Riêng `tstcc_zou` luôn dùng `tstcc_lstm` để chạy đủ bộ cải tiến. Ví dụ local:
+
+```bash
+bash scripts/kaggle/tstcc_zou/run.sh --smoke-only
+bash scripts/kaggle/tstcc_zou/run.sh --run-id bench_v1
+bash scripts/kaggle/tstcc_pcl/run.sh --run-id bench_v1 --backbones standard
+```
 
 ## Kaggle — một phương pháp mỗi notebook
 
@@ -44,7 +64,7 @@ import os
 import sys
 import torch
 
-METHOD = "tstcc"  # Notebook khác đặt "swav" hoặc "crosshar"
+METHOD = "tstcc"  # Hoặc tên workflow trong bảng, ví dụ "tstcc_zou"
 RUN_ID = "bench_v1"
 DATA_ROOT = Path("/kaggle/input/datasets/nguyendung009/har-data")  # Thư mục chứa processed/
 OUTPUT_ROOT = Path("/kaggle/working")
@@ -114,12 +134,14 @@ Cell chỉ gom đúng `METHOD` và `RUN_ID` đã chọn ở Cell 2; không xóa 
 
 ```python
 from datetime import datetime, timezone
+from runpy import run_path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-checkpoint_root = OUTPUT_ROOT / "checkpoints" / "ssl_pretrain" / METHOD / "base"
+family, variant = run_path(str(REPO / "scripts" / "kaggle" / "_recipes.py"))["RECIPES"][METHOD].output_family
+checkpoint_root = OUTPUT_ROOT / "checkpoints" / "ssl_pretrain" / family / variant
 evaluation_root = OUTPUT_ROOT / "outputs_evaluation" / "cross_k_shot"
 checkpoint_dirs = sorted(p for p in checkpoint_root.glob(f"*/*/{RUN_ID}") if p.is_dir())
-result_dirs = sorted(p for p in evaluation_root.glob(f"*/{METHOD}/base/*/{RUN_ID}") if p.is_dir())
+result_dirs = sorted(p for p in evaluation_root.glob(f"*/{family}/{variant}/*/{RUN_ID}") if p.is_dir())
 if not checkpoint_dirs and not result_dirs:
     raise FileNotFoundError(f"No checkpoint or result for {METHOD}/{RUN_ID}; smoke outputs are temporary.")
 
@@ -149,7 +171,7 @@ và tham số.
 1. Tải [HAR_Benchmark.ipynb](HAR_Benchmark.ipynb), rồi dùng **File → Upload
    notebook** trên Colab. Chọn **Runtime → Change runtime type → GPU**.
    Xem [tài liệu Colab](https://research.google.com/colaboratory/faq.html).
-2. Ở cell cấu hình, chọn `METHOD` (`tstcc`, `swav` hoặc `crosshar`) và `RUN_ID`.
+2. Ở cell cấu hình, chọn `METHOD` từ bảng workflow và đặt `RUN_ID`.
    Colab mặc định clone vào `/content/CrossDomain-HAR-SSL`, đọc dữ liệu từ
    `/content/drive/MyDrive/har-data` và ghi vào `/content/har_outputs`.
 3. Chạy cell mount Drive và đặt `DATA_ROOT` tới **thư mục chứa `processed/`**.
@@ -202,16 +224,17 @@ Có thể đặt `HAR_PYTHON` để chọn interpreter; nếu không, launcher �
 
 ## Mặc định benchmark và output
 
-- Backbones: `standard`, `tstcc`, `cnn_transformer`, `cnn_lstm`, `vit_1d`.
+- Ba baseline quét `standard`, `tstcc`, `cnn_transformer`, `cnn_lstm`, `vit_1d`.
+  Các workflow bổ sung mặc định chỉ chạy backbone đã ghi trong bảng.
 - Miền: UCI-HAR, MotionSense, HHAR Phone và HHAR Watch. Mỗi checkpoint nguồn
   chạy ngay với ba miền đích còn lại, không có vòng sàng lọc.
 - Pretrain trên source train; CrossHAR cần thêm source val độc lập. Không cần
   `dataset_all.pt`.
 - Fine-tune full với 10, 20, 30, 50, 80, 100 mẫu/lớp từ target train, 5 seed,
   giữ epoch cuối và chấm trên target test.
-- Checkpoint: `checkpoints/ssl_pretrain/<method>/base/<backbone>/<source>/<run-id>/`.
-- Kết quả: `outputs_evaluation/cross_k_shot/<source>_to_<target>/<method>/base/<backbone>/<run-id>/`.
-- Log: `benchmark_logs/<method>/<run-id>/`. File log ghi ngay theo dòng,
+- Checkpoint: `checkpoints/ssl_pretrain/<method>/<variant>/<backbone>/<source>/<run-id>/`.
+- Kết quả: `outputs_evaluation/cross_k_shot/<source>_to_<target>/<method>/<variant>/<backbone>/<run-id>/`.
+- Log: `benchmark_logs/<workflow>/<run-id>/`. File log ghi ngay theo dòng,
   có thể dùng `tail -f` từ terminal khác. `HAR_HEARTBEAT_SECONDS=0` tắt heartbeat,
   không tắt log huấn luyện.
 - Tổng hợp sau khi gom output:

@@ -39,6 +39,99 @@ Stage A: L = L_m
 Stage B: L = 6*L_m + L_r
 ```
 
+## Cấu hình hiện tại, từng thành phần
+
+### Dữ liệu và backbone
+
+- Runner đọc riêng `source/train.pt` và `source/val.pt`; nhãn ngoài các lớp
+  chung `0..4` bị lọc khỏi cả hai split. Subject IDs của train/validation
+  được so sánh và runner dừng nếu có subject giao nhau. `test.pt` không được
+  nạp khi pretrain. Dataset mặc định của CLI là `motion_sense`.
+- Mặc định `--expand_6x` bật: mỗi mẫu train được đưa qua đủ sáu hoán vị của
+  trục `(x,y,z)` cho accelerometer và cùng hoán vị cho gyroscope, gồm cả identity.
+  Validation không được nhân 6 lần. `--expand_6x` là `store_true` với default
+  `True`, nên CLI hiện không có cờ tắt tương ứng.
+- Input sau xử lý có dạng `(B, 6, 128)`. Backbones mà runner CrossHAR cho
+  phép là:
+
+| `--backbone` | Encoder | Ghi chú |
+|---|---|---|
+| `standard` | `StandardSensorEncoder1D` | Backbone CNN chung bốn block; mặc định CLI là `cnn_transformer`. |
+| `tstcc` | `TSTCCEncoder` | CNN ba block của TS-TCC. |
+| `cnn_transformer` | `CNNTransformerEncoder` | CNN kết hợp Transformer. |
+| `vit_1d` | `ViT1DEncoder` | Patch embedding + Transformer 1D. |
+| `cnn_lstm` | `CNNLSTMEncoder` | CNN nối tiếp LSTM một chiều. |
+
+  Feature channels dự kiến là 128. Trainer dò `(feature_dim, feature_length)`
+  bằng forward thử, rồi dừng nếu chiều feature không khớp head. Nếu encoder
+  nén trục thời gian, adapter nội suy latent feature về 128 vị trí trước
+  reconstruction head; thao tác đó không khôi phục thông tin thời gian đã mất.
+
+### Augmentation và instance normalization
+
+| Thành phần | Cách tạo / giá trị |
+|---|---|
+| Hoán vị vật lý | Sáu permutation trục 3D dùng chung cho 3 kênh Acc và 3 kênh Gyro; áp dụng offline lên train trước khi tạo dataset. |
+| Weak view | Nhân theo từng timestep bằng một factor `N(2.0, 1.1)`, factor dùng chung cho sáu kênh của mẫu đó. |
+| Strong view | Chia thành 1–7 đoạn không rỗng, xáo trộn thứ tự, rồi thêm Gaussian jitter `sigma=0.01`. |
+| Instance norm | Từng kênh, theo trục thời gian, population variance (`correction=0`), `eps=1e-5`; áp dụng riêng lên từng view sau augmentation. |
+
+Raw input cũng được instance-normalize trong dataset để tương thích API, nhưng
+joint model hiện dùng hai augmented views làm reconstruction targets; `x_raw`
+không tham gia objective.
+
+### Masking — chi tiết mức timestep
+
+Với cửa sổ dài 128 và `MASK_RATIO=0.15`, số vị trí đích là
+`round(128 × 0.15) = 19` timestep, tức khoảng `14.84%` cửa sổ. Một mask timestep
+được chia sẻ đồng bộ giữa cả sáu kênh; mask được tạo riêng cho từng mẫu và
+từng view. Các span liên tục dài 1–10 timestep được lấy theo geometric
+distribution cắt cụt với `p=0.2`; tối đa 200 lần thử để đủ 19 vị trí, sau đó
+các vị trí còn thiếu được lấy ngẫu nhiên.
+
+Sau khi đã chọn mask, mỗi **mẫu × view** có một Bernoulli quyết định độc lập:
+với xác suất `MASK_PROB=0.8`, toàn bộ 19 vị trí mask bị đặt thành zero; với
+xác suất `0.2`, đầu vào giữ nguyên ở các vị trí đó. Quyết định này không phải
+80% timestep, cũng không phải Bernoulli riêng cho từng timestep. Dù vùng đầu
+vào có bị zero hay được giữ nguyên, reconstruction loss vẫn tính trên toàn bộ
+19 vị trí đã chọn. `REPLACE_PROB=0.0`; không thay vị trí bằng giá trị ngẫu nhiên.
+
+### Mô hình, loss và lịch hai giai đoạn
+
+- **Reconstruction head:** trên mỗi timestep latent là
+  `Linear(F,F) → GELU → LayerNorm(eps=1e-12) → Linear(F,6)`. Nếu encoder output
+  ít hơn 128 timestep, latent được nội suy tuyến tính trước head.
+- **Masked signal modeling (MSM):** tính MSE chỉ trên các vị trí mask cho
+  weak và strong view, rồi lấy trung bình:
+  `L_m = (L_m,weak + L_m,strong) / 2`.
+- **Contrastive regularization:** context-token `Seq_Transformer` có hidden
+  size 100, depth 1, 4 heads, MLP size 64; projection
+  `Linear(100,F/2) → BN → ReLU → Linear(F/2,F/4)`. NT-Xent dùng
+  `temperature=0.2`; hai views cùng mẫu là positive, các view khác trong batch
+  là negatives.
+- **Giai đoạn A:** epoch 1–15 mặc định, `L_total=L_m` (`alpha=1`, `beta=0`).
+  **Giai đoạn B:** epoch 16–60 mặc định, `L_total=6 L_m + 1 L_r`.
+
+| Siêu tham số | Mặc định hiện tại | Nguồn |
+|---|---:|---|
+| `EPOCHS`, `BATCH_SIZE` | 60, 64 | `CrossHARConfig` / CLI |
+| Learning rate | `5e-4` | `CrossHARConfig.LEARNING_RATE` / `--lr` |
+| Weight decay | `1e-4` | `CrossHARConfig.WEIGHT_DECAY` |
+| LR scheduler | cosine, `T_max=epochs`, `eta_min=1e-6` | `CosineAnnealingLR` |
+| `WARMUP_MSM_EPOCHS` | 15 | Stage A |
+| `MASK_RATIO`, `MASK_PROB`, `REPLACE_PROB` | `0.15`, `0.8`, `0.0` | Mask/config |
+| Mask span | 1–10 timestep; truncated geometric `p=0.2` | `SegmentMaskGenerator` |
+| `ALPHA`, `BETA` ở Stage B | `6.0`, `1.0` | Trọng số MSM và contrastive |
+| NT-Xent temperature | `0.2` | `CrossHARConfig.TEMPERATURE` |
+| Gradient clipping | norm `2.0` | `GRAD_CLIP_MAX_NORM` |
+| Seed | `42` | `--seed`; seed cho model, augmentation và DataLoader |
+
+Optimizer là AdamW trên toàn bộ pretraining model, gồm encoder và hai head.
+Mỗi epoch train xong được đánh giá trên source validation. Khi bắt đầu Stage B,
+best-validation-loss được reset; trong Stage B checkpoint được chọn theo
+`val_loss_total`. Validation augmentation/mask vẫn được sinh online, do đó
+val loss có stochasticity từ views/mask dù model đang ở eval mode.
+
 `x_neg`/`x_pos` là tên biến cũ: **cả hai là positive pair**, không phải negative
 pair. Negative của NT-Xent là các mẫu khác trong batch. Dataset vẫn trả ba
 phần tử để tương thích trainer; phần tử `x_raw` không còn là reconstruction
@@ -79,7 +172,8 @@ target trong joint forward. `x_recon` trả về là reconstruction của weak v
 - Các span mask dài tối đa 10, lấy mẫu theo phân phối geometric cắt cụt p=0.2;
   đảm bảo đủ số vị trí và không bỏ timestep cuối như lỗi biên trong code gốc.
 - Optimizer, LR schedule, batch, epochs, số kênh và protocol target few-shot
-  giữ thiết lập thí nghiệm của dự án.
+  là adaptation của dự án: AdamW `5e-4`, weight decay `1e-4`, cosine schedule,
+  batch 64 và 60 epoch mặc định; không phải mặc định chung của mã CrossHAR gốc.
 - Downstream dùng encoder checkpoint + classifier chung; không chuyển toàn bộ
   protocol classifier/embedding source-only của bài gốc vào target few-shot.
 
@@ -93,10 +187,22 @@ chọn k mẫu/lớp từ `target/train.pt` và đánh giá trên `target/test.p
 
 ## Checkpoint và kiểm chứng
 
-Encoder vẫn lưu `state_dict` thuần theo quy ước cũ, downstream nạp strict như
-trước. Các head mới khác kiến trúc head cũ: không tái sử dụng trọng số decoder/
-contrastive head cũ để tiếp tục như cùng một thí nghiệm. Dùng `--tag` mới và
-`--pretrain_tag` tương ứng cho lượt v2.
+```text
+checkpoints/ssl_pretrain/crosshar/base/<backbone>/<dataset>/<tag-or-default>/
+    encoder.pt
+    manifest.json
+    training_summary.json
+    history.csv
+    pretrain_loss_curve.png
+    complexity.json                 # nếu đo được
+```
+
+Chỉ `encoder.state_dict()` được lưu; downstream nạp strict như trước. Head
+decoder/contrastive không nằm trong checkpoint. Mỗi run tạo thư mục mới
+(`exist_ok=False`), nên phải dùng tag/path mới thay vì ghi đè. Manifest ghi
+`shared_masked_views_v2`, data hash, train/val sizes, backbone, feature shape,
+mask policy, normalization, loss weights, schedule, seed và tiêu chí chọn
+checkpoint. Không tái sử dụng head cũ để tiếp tục như cùng một thí nghiệm.
 
 Config ghi `implementation_version`, normalization, head type và mask policy.
 Tests kiểm tra hai lượt encoder masked được dùng chung, reconstruction targets
