@@ -3,7 +3,7 @@ import seaborn as sns
 import pandas as pd
 
 
-def plot_multi_methods(df: pd.DataFrame, target: str, k_shot: int, protocol: str):
+def plot_multi_methods(df: pd.DataFrame, target: str, k_shot: int | None, protocol: str):
     """
     Vẽ biểu đồ so sánh F1 của nhiều config (pp/backbone) trên cùng một miền đích.
     df: DataFrame chứa các cột ['config', 'class_name', 'f1']
@@ -25,7 +25,8 @@ def plot_multi_methods(df: pd.DataFrame, target: str, k_shot: int, protocol: str
         linewidth=0.5
     )
 
-    plt.title(f"F1 Score so sánh các Config - Miền: {target.upper()} | {k_shot} Shot ({protocol})",
+    budget = "Tất cả shot khớp" if k_shot is None else f"{k_shot} shot"
+    plt.title(f"F1 theo lớp — {target.upper()} | {budget} ({protocol})",
               fontsize=15, fontweight='bold')
     plt.xlabel("Hành động", fontsize=13)
     plt.ylabel("F1 Score (%)", fontsize=13)

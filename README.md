@@ -177,8 +177,8 @@ Ví dụ các cặp method/variant là `tstcc/base`, `tstcc/tc_lstm`,
 `--tc_type lstm` khi pretrain TS-TCC và `--variant tc_lstm` khi fine-tune.
 Dùng `--tag` lúc pretrain, `--pretrain_tag` khi đọc, và `--eval_run`
 cho lượt đánh giá; mặc định đều là `default`. Chọn ID mới để không ghi đè.
-Kết quả lịch sử không di chuyển; muốn tổng hợp thêm chúng dùng
-`aggregate_k_shot.py --include_legacy`. Không dùng tag `clean_train` cho run mới.
+Kết quả lịch sử không cần di chuyển. Script tổng hợp đọc được cả hai bố cục;
+dùng `--eval-run` để chỉ chọn một lượt benchmark. Không dùng tag `clean_train` cho run mới.
 
 ### Supervised in-domain đầy đủ nhãn
 
@@ -195,11 +195,31 @@ trúc đầu ra nằm trong [hướng dẫn supervised](experiments/supervised_i
 ### Tổng hợp kết quả
 
 ```bash
+# Tất cả run và kết quả lịch sử; không ghi đè CSV mà các notebook cũ đang dùng.
 python scripts/04_results/aggregate_k_shot.py
-python scripts/04_results/cross_domain_har_reporter.py \
-  --input outputs_evaluation/cross_k_shot \
-  --output outputs_evaluation/cross_domain_report.md
+python scripts/05_analysis/print_k_shot_table.py \
+  --output-dir outputs_evaluation/comparison_all_runs
+
+# Riêng một lượt mới (đổi bench_v1 thành ID đã chạy).
+python scripts/04_results/aggregate_k_shot.py --eval-run bench_v1
+python scripts/05_analysis/print_k_shot_table.py \
+  --input outputs_evaluation/aggregated_k_shot_detailed_bench_v1.csv \
+  --output-dir outputs_evaluation/comparison_bench_v1
 ```
+
+Nếu tải ZIP từ Kaggle/Colab, giải nén và trỏ `--input` của script tổng hợp vào
+`cross_k_shot/` trong cây đã giải nén; dùng `--output` để chọn nơi ghi CSV.
+Bảng CSV chi tiết giữ một dòng cho mỗi method/variant/backbone/run × cặp có hướng
+× shot × protocol. Pivot của script tổng hợp mô tả dữ liệu hiện có theo từng cấu hình;
+không dùng pivot đó để xếp hạng khi độ phủ khác nhau.
+
+Script so sánh mặc định giữ nguyên backbone, run và protocol. Dùng
+`--axis backbone` để so kiến trúc trong cùng phương pháp/biến thể, hoặc
+`--configs tstcc/base/standard/bench_v1 swav/base/standard/bench_v1` để tự chọn nhóm.
+Các bảng so sánh dùng giao cặp × shot, báo số case đã dùng trên số case quan sát
+được; trung bình mọi shot cho mỗi case trọng số bằng nhau. Đường học giữ cùng
+tập cặp miền qua các shot có đối chiếu; dữ liệu thiếu là `N/A`. Kết quả có
+`hhar_watch` tách theo chiều chuyển giao, không gộp vào nhóm pocket-to-pocket.
 
 Direct transfer có [runner và hướng dẫn riêng](experiments/direct_transfer/README.md).
 Không cần chạy lại SSL khi đã có checkpoint đúng cấu hình.

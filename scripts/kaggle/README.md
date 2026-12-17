@@ -147,7 +147,7 @@ if not checkpoint_dirs and not result_dirs:
 
 log_dir = OUTPUT_ROOT / "benchmark_logs" / METHOD / RUN_ID
 tag = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
-archive = OUTPUT_ROOT / f"{METHOD}_{RUN_ID}_{tag}.zip"
+archive = Path("/kaggle/working") / f"{METHOD}_{RUN_ID}_{tag}.zip"
 with ZipFile(archive, mode="x", compression=ZIP_DEFLATED, compresslevel=3) as z:
     for folder in [*checkpoint_dirs, *result_dirs, log_dir]:
         for path in sorted(folder.rglob("*")):
@@ -161,7 +161,8 @@ with ZipFile(archive, mode="x", compression=ZIP_DEFLATED, compresslevel=3) as z:
 print(f"ZIP: {archive} | {len(checkpoint_dirs)} checkpoint dirs, {len(result_dirs)} result dirs", flush=True)
 ```
 
-Tải file ZIP ở tab **Output** của Kaggle. Bên trong giữ nguyên cây đường dẫn
+File ZIP luôn được ghi vào `/kaggle/working` để tải ở tab **Output**, kể cả khi
+`OUTPUT_ROOT` trỏ sang thư mục khác. Bên trong giữ nguyên cây đường dẫn
 `checkpoints/`, `outputs_evaluation/` và `benchmark_logs/`; nếu muốn tiếp tục
 trên môi trường khác, giải nén dưới cùng output root và giữ cùng dữ liệu, run ID
 và tham số.

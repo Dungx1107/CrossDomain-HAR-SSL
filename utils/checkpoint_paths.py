@@ -63,19 +63,41 @@ def cross_k_shot_dir(output_root, source, target, method, backbone, eval_run, *,
     return (Path(output_root) / "outputs_evaluation" / "cross_k_shot" / pair
             / family / variant / run_component(backbone) / run_component(eval_run))
 
-def cross_summary_paths(root: Path):
-    """Yield summary path and coordinates for both current and historical reports."""
-    for path in sorted(root.rglob("summary*.json")):
+
+def normalize_transfer_protocol(protocol: str) -> str:
+    """Use the historical CSV labels for both generations of artifacts."""
+    aliases = {"full_ft": "full_finetuning", "linear_probe": "linear_probing"}
+    partial = re.fullmatch(r"partial_ft_(\d+)", protocol)
+    if partial:
+        return f"partial_{partial[1]}blocks"
+    return aliases.get(protocol, protocol)
+
+
+def _cross_result_paths(root: Path, pattern: str):
+    for path in sorted(root.rglob(pattern)):
         parts = path.relative_to(root).parts
-        if len(parts) == 8 and path.name == "summary.json":
+        detailed = path.name == "detailed_all_seeds.json"
+        if len(parts) == 8 and (detailed or path.name == "summary.json"):
             pair, method, variant, backbone, run, shot, _mode, _ = parts
             if not shot.startswith("k") or not shot[1:].isdigit():
                 continue
             shot = f"{int(shot[1:])}_shot"
-        elif len(parts) == 6 and path.name.startswith("summary_"):
+        elif len(parts) == 6 and (detailed or path.name.startswith("summary_")):
             method, backbone, pair, shot, _mode, _ = parts
+            if not re.fullmatch(r"\d+_shot", shot):
+                continue
             variant, run = "legacy", "legacy"
         else:
             continue
         if "_to_" in pair:
             yield path, method, variant, backbone, run, pair, shot
+
+
+def cross_summary_paths(root: Path):
+    """Yield summary path and coordinates for both current and historical reports."""
+    return _cross_result_paths(root, "summary*.json")
+
+
+def cross_detailed_paths(root: Path):
+    """Find seed details, including historical results without a summary."""
+    return _cross_result_paths(root, "detailed_all_seeds.json")

@@ -50,6 +50,8 @@ parser.add_argument("--pretrain_tag", type=str, default="",
                     help="ID lượt pretrain; mặc định default.")
 parser.add_argument("--variant", default="", help="Biến thể bổ sung: tc_lstm, tcct_fft, ...")
 parser.add_argument("--eval_run", default="default", help="ID lượt đánh giá; dùng ID mới khi chạy lại")
+parser.add_argument("--append_protocols", action="store_true",
+                    help="Thêm protocol chưa chạy vào eval_run hiện có, không ghi đè kết quả")
 parser.add_argument("--epochs", type=int, default=40)
 parser.add_argument("--batch_size", type=int, default=16)
 parser.add_argument("--seeds", nargs="+", type=int, default=[42, 100, 2024, 7, 99])
@@ -71,6 +73,10 @@ def parse_mode(mode_str):
 
 
 MODES = [parse_mode(m) for m in args.freeze_modes]  # kiểm tra sớm, lỗi thì dừng ngay
+
+
+def protocol_folder(mode, num_blocks):
+    return {"none": "full_ft", "full": "linear_probe", "partial": f"partial_ft_{num_blocks}"}[mode]
 
 
 def run_few_shot(src, tgt):
@@ -114,17 +120,33 @@ def run_few_shot(src, tgt):
         "k_shots": args.k_shots, "seeds": args.seeds, "epochs": args.epochs,
         "batch_size": args.batch_size, "freeze_modes": args.freeze_modes,
     }
-    base_save_dir.mkdir(parents=True, exist_ok=False)
-    with (base_save_dir / "manifest.json").open("w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=2)
+    manifest_path = base_save_dir / "manifest.json"
+    if args.append_protocols:
+        existing = json.loads(manifest_path.read_text(encoding="utf-8"))
+        for key, value in manifest.items():
+            if key == "freeze_modes":
+                continue
+            if key in ("checkpoint", "target_train", "target_test"):
+                if existing[key]["sha256"] == value["sha256"]:
+                    continue  # Same input can be mounted at different paths on Kaggle and local.
+            elif existing.get(key) == value:
+                continue
+            raise ValueError(f"Không thể bổ sung protocol: {key} khác với {manifest_path}")
+        for k in args.k_shots:
+            for mode, blocks, _ in MODES:
+                result_dir = base_save_dir / f"k{k:03d}" / protocol_folder(mode, blocks)
+                if result_dir.exists():
+                    raise FileExistsError(f"Không ghi đè kết quả đã có: {result_dir}")
+    else:
+        base_save_dir.mkdir(parents=True, exist_ok=False)
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
     for k in args.k_shots:
         k_shot_name = f"k{k:03d}"
         for freeze_mode, num_blocks, display_name in MODES:
             print(f"\n▶ TIẾN TRÌNH: {k_shot_name.upper()} | MODE: {display_name.upper()}")
-            protocol = {"none": "full_ft", "full": "linear_probe",
-                        "partial": f"partial_ft_{num_blocks}"}[freeze_mode]
-            result_dir = base_save_dir / k_shot_name / protocol
+            result_dir = base_save_dir / k_shot_name / protocol_folder(freeze_mode, num_blocks)
+            result_dir.mkdir(parents=True, exist_ok=False)
             seed_results = {}
 
             for seed in args.seeds:
@@ -168,6 +190,12 @@ def run_few_shot(src, tgt):
             )
             print(f"✅ Đã lưu -> {k_shot_name} | {display_name}: "
                   f"F1 Mean = {summary['overall_metrics']['macro_f1_mean']}%")
+
+    if args.append_protocols:
+        existing["freeze_modes"] = list(dict.fromkeys([*existing["freeze_modes"], *args.freeze_modes]))
+        temporary_manifest = manifest_path.with_suffix(".tmp")
+        temporary_manifest.write_text(json.dumps(existing, indent=2), encoding="utf-8")
+        temporary_manifest.replace(manifest_path)
 
 
 if __name__ == "__main__":

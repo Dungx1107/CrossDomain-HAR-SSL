@@ -8,10 +8,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Iterable
+from warnings import warn
 
 import numpy as np
+import pandas as pd
 
-from utils.checkpoint_paths import cross_summary_paths
+from utils.checkpoint_paths import cross_detailed_paths, normalize_transfer_protocol
 
 
 # ---------------------------------------------------------------------------
@@ -53,79 +55,23 @@ def discover_folders(
     if not root.is_dir():
         raise FileNotFoundError(f"Root không tồn tại: {root}")
 
-    if protocols is None:
-        protocols = ["linear_probing", "full_finetuning"]
-
-    found: list[dict] = []
-
-    for method_dir in sorted(root.iterdir()):
-        if not method_dir.is_dir():
+    modes = {normalize_transfer_protocol(mode) for mode in protocols} if protocols is not None else None
+    found = []
+    for path, method, variant, backbone, run, pair, shot in cross_detailed_paths(root):
+        protocol = normalize_transfer_protocol(path.parent.name)
+        if modes is not None and protocol not in modes:
             continue
-        method = method_dir.name
-
-        for backbone_dir in sorted(method_dir.iterdir()):
-            if not backbone_dir.is_dir():
-                continue
-            backbone = backbone_dir.name
-
-            if config_pairs is not None and (method, backbone) not in config_pairs:
-                continue
-
-            for transfer_dir in sorted(backbone_dir.iterdir()):
-                if not transfer_dir.is_dir():
-                    continue
-                transfer = transfer_dir.name
-                if "_to_" not in transfer:
-                    continue
-                source, target = transfer.split("_to_", 1)
-
-                for k_dir in sorted(transfer_dir.iterdir()):
-                    if not k_dir.is_dir():
-                        continue
-                    k_name = k_dir.name  # vd "50_shot"
-                    if not k_name.endswith("_shot"):
-                        continue
-                    try:
-                        k_value = int(k_name.replace("_shot", ""))
-                    except ValueError:
-                        continue
-
-                    for mode_dir in sorted(k_dir.iterdir()):
-                        if not mode_dir.is_dir():
-                            continue
-                        protocol = mode_dir.name
-                        if protocol not in protocols:
-                            continue
-
-                        detailed = mode_dir / "detailed_all_seeds.json"
-                        if not detailed.is_file():
-                            continue
-
-                        found.append(
-                            dict(
-                                method=method,
-                                backbone=backbone,
-                                source=source,
-                                target=target,
-                                k_shot=k_value,
-                                protocol=protocol,
-                                detailed_path=detailed,
-                            )
-                        )
-    for summary, method, variant, backbone, run, pair, shot in cross_summary_paths(root):
-        if summary.name != "summary.json":
-            continue  # Historical trees are already scanned above.
-        protocol_map = {"full_ft": "full_finetuning", "linear_probe": "linear_probing"}
-        protocol = protocol_map.get(summary.parent.name, summary.parent.name)
-        config = f"{variant}/{backbone}/{run}"
-        detailed = summary.parent / "detailed_all_seeds.json"
-        if protocol not in protocols or not detailed.is_file():
+        legacy = len(path.relative_to(root).parts) == 6
+        if not legacy and run == "smoke":
             continue
+        # Preserve the method/backbone interface that the notebooks already use.
+        config = backbone if legacy else f"{variant}/{backbone}/{run}"
         if config_pairs is not None and (method, config) not in config_pairs:
             continue
         source, target = pair.split("_to_", 1)
-        found.append(dict(method=method, backbone=config, source=source, target=target,
-                          k_shot=int(shot.removesuffix("_shot")), protocol=protocol, detailed_path=detailed))
+        found.append(dict(method=method, backbone=config, encoder_backbone=backbone,
+                          variant=variant, eval_run=run, source=source, target=target,
+                          k_shot=int(shot.removesuffix("_shot")), protocol=protocol, detailed_path=path))
     return found
 
 
@@ -157,7 +103,7 @@ def load_detailed(path: str | Path) -> dict:
 
     for seed_name, payload in raw.items():
         cm = np.asarray(payload["confusion_matrix"], dtype=np.float64)
-        if cm.shape[0] != cm.shape[1]:
+        if cm.ndim != 2 or cm.shape[0] != cm.shape[1]:
             raise ValueError(f"CM không vuông ở {path} / {seed_name}: {cm.shape}")
         if cm.shape[0] != len(class_names):
             raise ValueError(
@@ -191,8 +137,8 @@ def metrics_from_cm(cm: np.ndarray) -> dict:
     row_sum = cm.sum(axis=1)
     col_sum = cm.sum(axis=0)
 
-    recall = np.where(row_sum > 0, diag / row_sum, 0.0)
-    precision = np.where(col_sum > 0, diag / col_sum, 0.0)
+    recall = np.divide(diag, row_sum, out=np.zeros_like(diag), where=row_sum > 0)
+    precision = np.divide(diag, col_sum, out=np.zeros_like(diag), where=col_sum > 0)
 
     # Sửa cảnh báo chia cho 0: thêm np.where kiểm tra mẫu số > 0
     f1 = np.where(
@@ -260,20 +206,47 @@ def mean_metrics_over_seeds(detailed: dict) -> dict:
         n_seeds=n_seeds,
     )
 
-    # ... (các hàm cũ giữ nguyên)
 
-    # ---------------------------------------------------------------------------
-    # HÀM MỚI: Load & Cache toàn bộ dữ liệu 1 lần
-    # ---------------------------------------------------------------------------
+def compare_class_metrics(loaded_data, configs, target, protocol, k_shot=None, *, by_shot=False):
+    """Average per-class F1 on common source/shot cases for a target."""
+    configs = set(configs)
+    cases = {}
+    for item in loaded_data.values():
+        meta = item["meta"]
+        config = f"{meta['method']}/{meta['backbone']}"
+        if config not in configs or meta["target"] != target or meta["protocol"] != protocol:
+            continue
+        if k_shot is not None and meta["k_shot"] != k_shot:
+            continue
+        key = (meta["source"], meta["k_shot"])
+        cases.setdefault(key, {})[config] = item["detailed"]
+
+    matched = {
+        key: case for key, case in cases.items()
+        if case.keys() == configs and len({
+            (frozenset(item["cm_per_seed"]), frozenset(item["class_names"])) for item in case.values()
+        }) == 1
+    }
+    rows = []
+    for (_, shot), case in matched.items():
+        for config, details in case.items():
+            f1 = mean_metrics_over_seeds(details)["f1"]
+            rows.extend({"config": config, "class_name": name, "k_shot": shot, "f1": score}
+                        for name, score in zip(details["class_names"], f1))
+    print(f"{len(matched)}/{len(cases)} cặp nguồn → {target} × shot khớp.")
+    frame = pd.DataFrame(rows, columns=["config", "class_name", "k_shot", "f1"])
+    keys = ["config", "class_name", "k_shot"] if by_shot else ["config", "class_name"]
+    return frame.groupby(keys, as_index=False)["f1"].mean()
 
 
-def load_all_data(root: str | Path) -> dict:
+def load_all_data(root: str | Path, *, eval_run: str | None = None) -> dict:
     """
     Quét TOÀN BỘ thư mục, đọc tất cả file detailed_all_seeds.json vào RAM.
-    Không lọc config hay protocol ở bước này.
+    Có thể giới hạn theo eval_run; không giới hạn shot hay protocol.
     """
-    # Truyền None để discover_folders lấy hết
-    folders = discover_folders(root, config_pairs=None, protocols=None)
+    folders = discover_folders(root)
+    if eval_run is not None:
+        folders = [folder for folder in folders if folder["eval_run"] == eval_run]
 
     if not folders:
         print("[warn] Không tìm thấy folder nào.")
@@ -284,10 +257,14 @@ def load_all_data(root: str | Path) -> dict:
 
     for f in folders:
         key = f"{f['method']}_{f['backbone']}_{f['source']}_to_{f['target']}_{f['k_shot']}_shot_{f['protocol']}"
-        cache[key] = {
-            "meta": f,
-            "detailed": load_detailed(f["detailed_path"])
-        }
+        if key in cache:
+            raise ValueError(f"Trùng kết quả confusion: {f['detailed_path']}")
+        try:
+            detailed = load_detailed(f["detailed_path"])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            warn(f"Bỏ qua {f['detailed_path']}: {exc}", stacklevel=2)
+            continue
+        cache[key] = {"meta": f, "detailed": detailed}
 
     print(f"[cache] Đã load xong {len(cache)} files vào RAM.")
     return cache

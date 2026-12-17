@@ -27,6 +27,10 @@ from utils.data_io import data_sha256
 BACKBONES = ("standard", "tstcc", "cnn_transformer", "cnn_lstm", "vit_1d")
 EXTENDED_BACKBONES = (*BACKBONES, "cnn_lstm_il", "tstcc_lstm")
 BASELINE_SWEEP = {"tstcc", "swav", "crosshar"}
+TRANSFER_PROTOCOLS = {
+    "none": ("full_ft", "full_finetuning"),
+    "full": ("linear_probe", "linear_probing"),
+}
 
 
 def parse_args():
@@ -113,7 +117,7 @@ def commands(args):
             "--pretrain_tag", tag, "--eval_run", tag,
             "--epochs", str(1 if smoke else args.finetune_epochs),
             "--batch_size", str(16 if smoke else args.finetune_batch),
-            "--freeze_modes", "none", "--k_shots", *map(str, shots), "--seeds", *map(str, seeds),
+            "--freeze_modes", *TRANSFER_PROTOCOLS, "--k_shots", *map(str, shots), "--seeds", *map(str, seeds),
         ]
         if recipe.variant:
             cmd.extend(["--variant", recipe.variant])
@@ -187,20 +191,34 @@ def verify_pretrain(checkpoint, epochs):
 
 
 def verify_transfer(directory, shots, seeds):
+    for folder, protocol in TRANSFER_PROTOCOLS.values():
+        verify_transfer_protocol(directory, shots, seeds, folder, protocol)
+
+
+def verify_transfer_protocol(directory, shots, seeds, folder, protocol):
     for k in shots:
-        result = directory / f"k{k:03d}" / "full_ft"
+        result = directory / f"k{k:03d}" / folder
         summary = json.loads((result / "summary.json").read_text(encoding="utf-8"))
+        details = json.loads((result / "detailed_all_seeds.json").read_text(encoding="utf-8"))
         if (
-            summary["k_value"] != k
+            summary["protocol"] != protocol
+            or summary["k_value"] != k
             or summary["num_seeds_tested"] != len(seeds)
             or not math.isfinite(summary["overall_metrics"]["macro_f1_mean"])
+            or details.keys() != {f"seed_{seed}" for seed in seeds}
         ):
-            raise ValueError(f"Incomplete/non-finite summary: {result}")
+            raise ValueError(f"Incomplete or inconsistent results: {result}")
         for seed in seeds:
-            folder = result / "seeds" / str(seed)
-            metrics = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))
-            if metrics["train_samples_used"] != 5 * k or (folder / "model_last.pt").stat().st_size == 0:
-                raise ValueError(f"Incomplete seed result: {folder}")
+            seed_dir = result / "seeds" / str(seed)
+            metrics = json.loads((seed_dir / "metrics.json").read_text(encoding="utf-8"))
+            matrix = metrics["confusion_matrix"]
+            if (
+                metrics["train_samples_used"] != 5 * k
+                or len(matrix) != 5 or any(len(row) != 5 for row in matrix)
+                or matrix != details[f"seed_{seed}"]["confusion_matrix"]
+                or (seed_dir / "model_last.pt").stat().st_size == 0
+            ):
+                raise ValueError(f"Incomplete seed result: {seed_dir}")
 
 
 def copy_smoke_split(path, smoke_root, per_class):
@@ -303,7 +321,7 @@ def main():
         for key, path in files.items():
             print(f"CHECK DATA: {key} → {path}", flush=True)
             fingerprints[key] = data_sha256(path)
-        manifest = {**vars(args), "data": fingerprints}
+        manifest = {**vars(args), "data": fingerprints, "transfer_protocols": list(TRANSFER_PROTOCOLS)}
         plan_path = log_dir / "plan.json"
         if plan_path.is_file() and json.loads(plan_path.read_text(encoding="utf-8")) != manifest:
             raise ValueError("This run ID has a different configuration or data. Choose another --run-id.")

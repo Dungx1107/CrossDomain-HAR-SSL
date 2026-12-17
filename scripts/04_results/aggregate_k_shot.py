@@ -1,172 +1,185 @@
-import os
-import json
+"""Build the compatible cross-domain detail CSV and descriptive k-shot pivot."""
+
 import argparse
-import pandas as pd
+import json
+import math
 import sys
+from functools import lru_cache
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
-# =============================================================================
-# CẤU HÌNH ĐƯỜNG DẪN TĨNH
-# =============================================================================
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(os.path.dirname(SCRIPT_DIR))
-sys.path.insert(0, PROJECT_ROOT)
-from utils.checkpoint_paths import cross_summary_paths
+import pandas as pd
 
-K_SHOT_DIR = os.path.join(PROJECT_ROOT, "outputs_evaluation", "cross_k_shot")
-OUTPUTS_DIR = os.path.join(PROJECT_ROOT, "outputs_evaluation")
-DEFAULT_OUT_FILE = os.path.join(OUTPUTS_DIR, "aggregated_k_shot_detailed.csv")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT_ROOT))
 
-# =============================================================================
-# XỬ LÝ THAM SỐ DÒNG LỆNH
-# =============================================================================
-parser = argparse.ArgumentParser(description="Tổng hợp kết quả Few-shot Cross-Domain")
-parser.add_argument("--method", type=str, default=None,
-                    help="Tên phương pháp cần tổng hợp (vd: tstcc). Mặc định: quét tất cả.")
-parser.add_argument("--mode", type=str, default="overwrite", choices=["overwrite", "append"],
-                    help="overwrite: Ghi đè file cũ. append: Ghi nối vào file cũ.")
-parser.add_argument("--out_name", type=str, default="aggregated_k_shot_detailed.csv",
-                    help="Tên file CSV đầu ra (mặc định: aggregated_k_shot_detailed.csv)")
-parser.add_argument("--eval_run", default=None, help="Lọc theo ID lượt đánh giá")
-parser.add_argument("--include_legacy", action="store_true", help="Đọc thêm kết quả lịch sử")
-args = parser.parse_args()
+from utils.analysis.result_tables import CASE, IDENTITY, prepare_results
+from utils.checkpoint_paths import cross_summary_paths, get_output_root, normalize_transfer_protocol
 
-OUT_FILE = os.path.join(OUTPUTS_DIR, args.out_name)
+DETAIL_NAME = "aggregated_k_shot_detailed.csv"
+PIVOT_NAME = "pivot_k_shot_f1_report.csv"
+METRICS = {
+    "F1_Mean": "macro_f1_mean", "F1_Std": "macro_f1_std",
+    "Acc_Mean": "accuracy_mean", "Acc_Std": "accuracy_std",
+    "Precision_Mean": "macro_precision_mean", "Recall_Mean": "macro_recall_mean",
+}
+COLUMNS = [
+    "Method", "Variant", "Backbone", "Eval_Run", "Source", "Target", "Shots", "Protocol",
+    "F1_Score", "Accuracy", "Precision_Mean", "Recall_Mean", "Train_Time_s", "Infer_Time_s",
+    "F1_Mean", "F1_Std", "Acc_Mean", "Acc_Std", "Num_Seeds", "Seed_IDs",
+    "Method_ID", "Pretrain_Run", "Checkpoint_Selection", "Checkpoint_SHA256",
+    "Target_Train_SHA256", "Target_Test_SHA256", "Finetune_Epochs", "Finetune_Batch_Size",
+    "Summary_Path",
+]
 
 
-def extract_metrics(res, *, legacy=True):
-    """Trích xuất F1, Acc và Timing từ dict summary."""
-    if "overall_metrics" in res:
-        metrics = res["overall_metrics"]
-        timing = res.get("timing", {})
-
-        f1_m = metrics.get("macro_f1_mean", 0.0)
-        f1_s = metrics.get("macro_f1_std", 0.0)
-        acc_m = metrics.get("accuracy_mean", 0.0)
-        acc_s = metrics.get("accuracy_std", 0.0)
-        prec_m = metrics.get("macro_precision_mean", 0.0)
-        rec_m = metrics.get("macro_recall_mean", 0.0)
-
-        t_train = timing.get("train_time_mean_sec", 0.0)
-        t_infer = timing.get("inference_time_mean_sec", 0.0)
-
-        # Chuẩn hóa thang đo (nếu data cũ bị lưu dạng 0.x)
-        if legacy and 0 < f1_m <= 1.0:
-            f1_m *= 100
-            f1_s *= 100
-            acc_m *= 100
-            acc_s *= 100
-
-        return f1_m, f1_s, acc_m, acc_s, prec_m, rec_m, t_train, t_infer
-    return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
-def parse_k_shot_results():
-    data = []
-    if not os.path.exists(K_SHOT_DIR):
-        print(f"❌ Không tìm thấy thư mục: {K_SHOT_DIR}")
-        return pd.DataFrame()
+def number(value):
+    if value is None:
+        return None
+    value = float(value)
+    return value if math.isfinite(value) else None
 
-    for path, method, variant, backbone, run, pair, shot in cross_summary_paths(Path(K_SHOT_DIR)):
-        if run == "legacy" and not args.include_legacy:
+
+def extract_metrics(summary, *, legacy):
+    metrics = summary.get("overall_metrics", {})
+    values = {output: number(metrics.get(field)) for output, field in METRICS.items()}
+    unit = summary.get("metric_unit")
+    means = [values[key] for key in ("F1_Mean", "Acc_Mean", "Precision_Mean", "Recall_Mean")]
+    # Only infer fractional units on historical files without an explicit unit.
+    if unit == "fraction" or (legacy and unit is None and 0 < max(v or 0 for v in means) <= 1):
+        values = {key: value * 100 if value is not None else None for key, value in values.items()}
+    if any(value is not None and not 0 <= value <= 100 for value in values.values()):
+        raise ValueError("Chỉ số phân loại nằm ngoài [0, 100]")
+    timing = summary.get("timing", {})
+    return {
+        **values,
+        "Train_Time_s": number(timing.get("train_time_mean_sec")),
+        "Infer_Time_s": number(timing.get("inference_time_mean_sec")),
+    }
+
+
+def format_score(mean, std):
+    if mean is None:
+        return "N/A"
+    return f"{mean:.2f} ± {std:.2f}" if std is not None else f"{mean:.2f} ± N/A"
+
+
+def write_csv(frame, path, *, index=False):
+    handle = NamedTemporaryFile(mode="w", encoding="utf-8", newline="", dir=path.parent,
+                                prefix=f".{path.stem}.", delete=False)
+    temporary = Path(handle.name)
+    try:
+        with handle:
+            frame.to_csv(handle, index=index)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def parse_k_shot_results(root, *, method=None, eval_run=None, include_legacy=True):
+    rows = []
+    read_manifest = lru_cache(maxsize=None)(read_json)
+    for path, family, variant, backbone, run, pair, shot in cross_summary_paths(root):
+        legacy = path.name != "summary.json"
+        if (legacy and not include_legacy) or (eval_run is not None and run != eval_run):
             continue
-        if args.eval_run and args.eval_run != run:
+        if not legacy and run == "smoke":
             continue
-        if args.method and args.method not in (method, f"{method}_{variant}"):
-            continue
-        src, tgt = pair.split("_to_", 1)
+
+        source, target = pair.split("_to_", 1)
+        k = int(shot.removesuffix("_shot"))
+        coordinates = {
+            "source_domain": source, "target_domain": target, "method": family,
+            "variant": variant, "backbone": backbone, "eval_run": run,
+        }
         try:
-            res = json.loads(path.read_text(encoding="utf-8"))
-            f1_m, f1_s, acc_m, acc_s, prec_m, rec_m, t_train, t_infer = extract_metrics(res, legacy=variant == "legacy")
-            data.append({
-                "Method": method, "Variant": variant, "Backbone": backbone, "Eval_Run": run,
-                "Source": src, "Target": tgt, "Shots": shot, "Protocol": res["protocol"],
-                "F1_Mean": round(f1_m, 2), "F1_Std": round(f1_s, 2),
-                "F1_Score": f"{f1_m:.2f} ± {f1_s:.2f}",
-                "Acc_Mean": round(acc_m, 2), "Acc_Std": round(acc_s, 2),
-                "Accuracy": f"{acc_m:.2f} ± {acc_s:.2f}",
-                "Precision_Mean": round(prec_m, 2), "Recall_Mean": round(rec_m, 2),
-                "Train_Time_s": round(t_train, 2), "Infer_Time_s": round(t_infer, 4),
-            })
-        except (OSError, ValueError, KeyError) as exc:
-            print(f"⚠️ Lỗi file {path}: {exc}")
+            manifest = {} if legacy else read_manifest(path.parents[2] / "manifest.json")
+            method_id = manifest.get("method_id", family)
+            if method is not None and method not in (family, method_id, f"{family}_{variant}"):
+                continue
+            if not legacy and any(manifest.get(key) != value for key, value in coordinates.items()):
+                raise ValueError("Manifest không khớp đường dẫn kết quả")
+            summary = read_json(path)
+            protocol = normalize_transfer_protocol(summary.get("protocol") or path.parent.name)
+            if not legacy and (summary.get("k_value") != k or k not in manifest["k_shots"]
+                               or protocol != normalize_transfer_protocol(path.parent.name)):
+                raise ValueError("Shot/protocol trong summary không khớp manifest hoặc thư mục")
 
-    return pd.DataFrame(data)
+            quick_lookup = summary.get("seed_quick_lookup", {})
+            seeds = sorted(int(seed) for seed in quick_lookup)
+            count = summary.get("num_seeds_tested")
+            if not legacy and (count != len(manifest["seeds"]) or seeds != sorted(manifest["seeds"])):
+                raise ValueError("Danh sách seed trong summary không khớp manifest")
+
+            metrics = extract_metrics(summary, legacy=legacy)
+            rows.append({
+                "Method": family, "Variant": variant, "Backbone": backbone, "Eval_Run": run,
+                "Source": source, "Target": target, "Shots": shot, "Protocol": protocol,
+                "F1_Score": format_score(metrics["F1_Mean"], metrics["F1_Std"]),
+                "Accuracy": format_score(metrics["Acc_Mean"], metrics["Acc_Std"]),
+                **metrics, "Num_Seeds": count, "Seed_IDs": "|".join(map(str, seeds)) or None,
+                "Method_ID": method_id, "Pretrain_Run": manifest.get("pretrain_run"),
+                "Checkpoint_Selection": manifest.get("checkpoint_selection"),
+                "Checkpoint_SHA256": manifest.get("checkpoint", {}).get("sha256"),
+                "Target_Train_SHA256": manifest.get("target_train", {}).get("sha256"),
+                "Target_Test_SHA256": manifest.get("target_test", {}).get("sha256"),
+                "Finetune_Epochs": manifest.get("epochs"),
+                "Finetune_Batch_Size": manifest.get("batch_size"),
+                "Summary_Path": path.relative_to(root).as_posix(),
+            })
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            print(f"Bỏ qua {path}: {exc}", file=sys.stderr)
+    return pd.DataFrame(rows, columns=COLUMNS)
 
 
 def main():
-    print(f"🔍 Đang tổng hợp dữ liệu K-Shot (Mode: {args.mode.upper()})...")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, help="Thư mục cross_k_shot đã giải nén")
+    parser.add_argument("--output", type=Path, help="Đường dẫn CSV đầu ra")
+    parser.add_argument("--method", help="Lọc family, method ID hoặc family_variant")
+    parser.add_argument("--eval-run", "--eval_run", help="Lọc một lượt đánh giá")
+    parser.add_argument("--mode", choices=["overwrite", "append"], default="overwrite")
+    parser.add_argument("--out_name", help="Tên CSV dưới outputs_evaluation (tùy chọn cũ)")
+    legacy = parser.add_mutually_exclusive_group()
+    legacy.add_argument("--include-legacy", "--include_legacy", dest="legacy", action="store_true")
+    legacy.add_argument("--no-legacy", dest="legacy", action="store_false")
+    parser.set_defaults(legacy=True)
+    args = parser.parse_args()
+
+    output_root = get_output_root() / "outputs_evaluation"
+    root = args.input or output_root / "cross_k_shot"
+    suffix = f"_{args.eval_run}" if args.eval_run else "_all_runs"
     if args.method:
-        print(f"🎯 Chỉ lấy dữ liệu của Method: {args.method}")
+        suffix += f"_{args.method}"
+    out = args.output or output_root / (args.out_name or f"{Path(DETAIL_NAME).stem}{suffix}.csv")
+    if not root.is_dir():
+        parser.error(f"Không tìm thấy thư mục kết quả: {root}")
+    rows = parse_k_shot_results(root, method=args.method, eval_run=args.eval_run, include_legacy=args.legacy)
+    if rows.empty:
+        parser.error("Không có bản ghi hợp lệ; không ghi đè CSV.")
+    data = prepare_results(rows)
+    keys = IDENTITY + CASE + ["Protocol"]
+    if data.duplicated(keys).any():
+        parser.error("Có summary trùng khóa Method/Variant/Backbone/Run/Source/Target/Shot/Protocol.")
+    if args.mode == "append" and out.exists():
+        previous = prepare_results(pd.read_csv(out, dtype={"Eval_Run": str, "Seed_IDs": str}))
+        if previous.duplicated(keys).any():
+            parser.error(f"CSV đích đã có khóa trùng: {out}")
+        data = pd.concat([previous, data], ignore_index=True).drop_duplicates(keys, keep="last")
 
-    df_new = parse_k_shot_results()
-
-    if df_new.empty:
-        print("⚠️ Không tìm thấy dữ liệu mới!")
-        return
-
-    # Sắp xếp lại thứ tự cột
-    cols = ['Method', 'Variant', 'Backbone', 'Eval_Run', 'Source', 'Target', 'Shots', 'Protocol',
-            'F1_Score', 'Accuracy', 'Precision_Mean', 'Recall_Mean',
-            'Train_Time_s', 'Infer_Time_s', 'F1_Mean', 'F1_Std', 'Acc_Mean', 'Acc_Std']
-    df_new = df_new[cols]
-
-    # Xử lý ghi file (Overwrite vs Append)
-    if args.mode == "append" and os.path.exists(OUT_FILE):
-        print(f"➕ Đang ghi nối vào file hiện có: {OUT_FILE}")
-        df_old = pd.read_csv(OUT_FILE)
-        for column in ('Variant', 'Eval_Run'):
-            if column not in df_old:
-                df_old[column] = 'legacy'
-
-        # Loại bỏ các dòng cũ trùng Method + Backbone + Pair + Shots + Protocol để tránh duplicate
-        # (Nếu bạn chạy lại cùng 1 cấu hình, nó sẽ ghi đè dòng đó thay vì thêm 1 dòng trùng)
-        merge_keys = ['Method', 'Variant', 'Backbone', 'Eval_Run', 'Source', 'Target', 'Shots', 'Protocol']
-
-        # Tạo key so sánh
-        df_old['_key'] = list(df_old[merge_keys].itertuples(index=False, name=None))
-        df_new['_key'] = list(df_new[merge_keys].itertuples(index=False, name=None))
-
-        # Lọc bỏ những dòng cũ đã có trong new
-        df_old_filtered = df_old[~df_old['_key'].isin(df_new['_key'])].drop(columns=['_key'])
-        df_final = pd.concat([df_old_filtered, df_new.drop(columns=['_key'])], ignore_index=True)
-    else:
-        print(f"✍️ Ghi đè file: {OUT_FILE}")
-        df_final = df_new
-
-    # Lưu file CSV
-    df_final.to_csv(OUT_FILE, index=False)
-    print(f"✅ Đã lưu chi tiết {len(df_new)} dòng mới. Tổng cộng file có {len(df_final)} dòng.")
-
-    # ==========================================
-    # IN BẢNG TỔNG KẾT (PIVOT)
-    # ==========================================
-    print("\n" + "=" * 80)
-    print("BẢNG TỔNG KẾT: TRUNG BÌNH F1-SCORE (MACRO) TRÊN TOÀN BỘ CÁC CẶP")
-    print("=" * 80)
-
-    # Chỉ lấy các dòng có F1 (tránh lỗi)
-    df_pivot = df_final[df_final['F1_Mean'] > 0]
-
-    summary = df_pivot.groupby(['Shots', 'Protocol', 'Method', 'Variant', 'Backbone', 'Eval_Run']).agg(
-        Avg_F1_Mean=('F1_Mean', 'mean'),
-        Avg_F1_Std=('F1_Std', 'mean')
-    ).reset_index()
-
-    summary['F1_Report'] = summary.apply(lambda r: f"{r['Avg_F1_Mean']:.2f} ± {r['Avg_F1_Std']:.2f}", axis=1)
-
-    pivot_df = summary.pivot_table(
-        values='F1_Report',
-        index=['Shots', 'Protocol'],
-        columns=['Method', 'Variant', 'Backbone', 'Eval_Run'],
-        aggfunc='first'
-    )
-
-    print(pivot_df.to_string(na_rep='-'))
-
-    pivot_out = os.path.join(OUTPUTS_DIR, "pivot_k_shot_f1_report.csv")
-    pivot_df.to_csv(pivot_out)
-    print(f"\n📊 Đã lưu bảng tổng hợp Pivot vào: {pivot_out}")
+    data = data.sort_values(keys)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    # A descriptive pivot, not a matched ranking. Count each configuration's observed pairs.
+    stats = data.groupby(["Shots_Int", "Protocol", *IDENTITY])["F1_Mean"].agg(["mean", "count"])
+    pivot = stats.unstack(IDENTITY)
+    pivot_out = out.with_name(PIVOT_NAME if out.name == DETAIL_NAME else f"{out.stem}_pivot.csv")
+    write_csv(data.reindex(columns=COLUMNS + ["Shots_Int", "Config_ID"]), out)
+    write_csv(pivot, pivot_out, index=True)
+    print(f"{len(data)} dòng → {out}\nPivot mô tả (mean, số cặp có F1) → {pivot_out}")
 
 
 if __name__ == "__main__":

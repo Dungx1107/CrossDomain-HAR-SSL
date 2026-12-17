@@ -1,154 +1,81 @@
-"""
-In bảng so sánh F1-Score theo K-Shot cho các config chỉ định.
-Chỉ cần sửa CONFIG_LIST / PROTOCOL ở đầu file rồi chạy:
-    python scripts/05_analysis/print_k_shot_table.py
-"""
+"""Compare configurations from the detail CSV across all comparable shots."""
+
+import argparse
+import sys
+from pathlib import Path
+
 import pandas as pd
 
-# ============================================================
-# ⚙️ CẤU HÌNH — CHỈNH Ở ĐÂY
-# ============================================================
-# CONFIG_LIST = ["tstcc/standard_ts3", "tstcc/standard_bs64"]
-CONFIG_LIST = ["tstcc/standard_ts3", "tstcc/cnn_lstm"]
-# PROTOCOL = "full_finetuning"
-PROTOCOL = "linear_probing"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(PROJECT_ROOT))
 
-CSV_PATH = "../../outputs_evaluation/aggregated_k_shot_detailed.csv"
-DECIMALS = 2
-# ============================================================
+from utils.analysis.result_tables import comparison_tables, prepare_results, select_results
+from utils.checkpoint_paths import get_output_root
+
+CSV_PATH = get_output_root() / "outputs_evaluation" / "aggregated_k_shot_detailed_all_runs.csv"
 
 
-def _short(cfg_name: str) -> str:
-    """Rút gọn tên config cho dễ đọc trong bảng."""
-    return cfg_name.replace(" (", "\n(")  # xuống dòng trước backbone
+def read_table(path):
+    return pd.read_csv(path, dtype={"Eval_Run": str, "Seed_IDs": str})
 
 
-def print_k_shot_table(config_list, protocol, csv_path=CSV_PATH, decimals=DECIMALS):
-    df = pd.read_csv(csv_path)
-    df["Shots_Int"] = df["Shots"].str.extract(r"(\d+)").astype(int)
-    df["Pair"] = df["Source"] + " ➔ " + df["Target"]
-    df["Config"] = df["Method"] + " (" + df["Backbone"] + ")"
+def print_k_shot_table(config_list, protocol, csv_path=CSV_PATH, decimals=2, *, eval_run=None):
+    data, labels = select_results(read_table(csv_path), config_list, protocol, eval_run=eval_run)
+    cases, summary, curves = comparison_tables(data, labels)
+    print_comparison(protocol, cases, summary, decimals)
+    return cases, summary, curves
 
-    config_names = [f"{m} ({b})" for m, b in (c.split("/") for c in config_list)]
-    short_names = {c: _short(c) for c in config_names}
 
-    df_f = df[(df["Protocol"] == protocol) & (df["Config"].isin(config_names))].copy()
-    if df_f.empty:
-        print(f"⚠️ Không có dữ liệu cho configs={config_list} trong protocol={protocol}")
-        return
+def print_comparison(protocol, cases, summary, decimals=2):
+    print(f"\n{protocol}: {cases['Matched'].sum()}/{len(cases)} cặp nguồn→đích × shot quan sát được có thể so sánh.")
+    if not summary.empty:
+        overall = summary[summary["Level"] == "all_shots"]
+        columns = ["Domain_Group", "Config", "F1_Mean", "F1_Delta_pp", "Acc_Mean",
+                   "Acc_Cases_Used", "Cases_Used", "Cases_Available", "Shots_Used"]
+        print(overall[columns].round(decimals).to_string(index=False, na_rep="N/A"))
 
-    df_f = df_f.sort_values(["Target", "Source", "Config", "Shots_Int"])
 
-    pd.set_option("display.max_rows", None)
-    pd.set_option("display.width", 250)
-    pd.set_option("display.max_columns", None)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", type=Path, default=CSV_PATH)
+    parser.add_argument("--output-dir", type=Path, help="Xuất bảng case, trung bình và đường k-shot ra CSV")
+    parser.add_argument("--configs", nargs="+", help="method/backbone hoặc method/variant/backbone/run")
+    parser.add_argument("--protocol", help="Mặc định: chạy riêng từng protocol có sẵn")
+    parser.add_argument("--eval-run", help="Lọc một lượt đánh giá")
+    parser.add_argument("--axis", choices=["method", "backbone"], default="method",
+                        help="Nhóm tự động: giữ backbone hoặc giữ method/variant")
+    args = parser.parse_args()
+    frame = read_table(args.input)
+    data = prepare_results(frame)
+    data = data[data["Eval_Run"] == args.eval_run] if args.eval_run is not None else data
+    data = data[data["Protocol"] == args.protocol] if args.protocol is not None else data
 
-    print(f"\n{'=' * 90}")
-    print(f"  So sánh F1-Score (%) — Protocol: {protocol}")
-    print(f"  Configs: {config_names}")
-    print(f"{'=' * 90}")
+    if args.configs:
+        groups = [((protocol,), args.configs) for protocol in sorted(data["Protocol"].unique())]
+    else:
+        fixed = ["Backbone"] if args.axis == "method" else ["Method", "Variant"]
+        groups = [(key, block["Config_ID"].unique().tolist())
+                  for key, block in data.groupby(["Protocol", "Eval_Run", *fixed])
+                  if block["Config_ID"].nunique() >= 2]
+    if not groups:
+        parser.error("Không có nhóm để so sánh; kiểm tra run, protocol hoặc chọn --configs.")
 
-    # ---------- PHẦN 1: TỪNG CẶP × TỪNG SHOT ----------
-    print(f"\n{'#' * 90}")
-    print("  PHẦN 1 — CHI TIẾT TỪNG CẶP × TỪNG K-SHOT")
-    print(f"{'#' * 90}")
+    outputs = {"cases": [], "means": [], "learning_curve": []}
+    for key, configs in groups:
+        protocol = key[0]
+        result, labels = select_results(data, configs, protocol, eval_run=args.eval_run)
+        cases, summary, curves = comparison_tables(result, labels)
+        print_comparison(" / ".join(key), cases, summary)
+        for name, table in zip(outputs, (cases, summary, curves)):
+            outputs[name].append(table.assign(Comparison=" / ".join(key), Protocol=protocol))
 
-    for (src, tgt), grp in df_f.groupby(["Source", "Target"]):
-        pair = f"{src} ➔ {tgt}"
-        pivot = grp.pivot_table(
-            index="Shots_Int", columns="Config", values="F1_Mean", aggfunc="mean"
-        )[config_names]
-
-        # Δ so với config đầu tiên
-        base = config_names[0]
-        for c in config_names[1:]:
-            pivot[f"Δ({short_names[base]} − {short_names[c]})"] = pivot[base] - pivot[c]
-
-        pivot = pivot.round(decimals)
-        pivot.columns = [c if "Δ(" in c else short_names[c] for c in pivot.columns]
-
-        # Thêm cột Best mỗi shot
-        pivot["Best"] = pivot[[short_names[c] for c in config_names]].idxmax(axis=1)
-
-        print(f"\n▶ Cặp: {pair}")
-        print(pivot.to_string())
-
-    # ---------- PHẦN 2: TRUNG BÌNH THEO TỪNG CẶP ----------
-    print(f"\n{'#' * 90}")
-    print("  PHẦN 2 — TRUNG BÌNH THEO TỪNG CẶP (mean trên tất cả K-Shot)")
-    print(f"{'#' * 90}")
-
-    avg_pair = (
-        df_f.groupby(["Source", "Target", "Config"])["F1_Mean"]
-        .mean()
-        .unstack("Config")[config_names]
-        .round(decimals)
-    )
-    avg_pair.columns = [short_names[c] for c in avg_pair.columns]
-    avg_pair["Best"] = avg_pair.idxmax(axis=1)
-    print(avg_pair.to_string())
-
-    # ---------- PHẦN 3: TRUNG BÌNH THEO TARGET ----------
-    print(f"\n{'#' * 90}")
-    print("  PHẦN 3 — TRUNG BÌNH THEO TARGET (mean trên Source × K-Shot)")
-    print(f"{'#' * 90}")
-
-    avg_tgt = (
-        df_f.groupby(["Target", "Config"])["F1_Mean"]
-        .mean()
-        .unstack("Config")[config_names]
-        .round(decimals)
-    )
-    avg_tgt.columns = [short_names[c] for c in avg_tgt.columns]
-    avg_tgt["Best"] = avg_tgt.idxmax(axis=1)
-    print(avg_tgt.to_string())
-
-    # ---------- PHẦN 4: TRUNG BÌNH TỔNG THỂ ----------
-    print(f"\n{'#' * 90}")
-    print("  PHẦN 4 — TRUNG BÌNH TỔNG THỂ (mean trên tất cả Target × Source × Shots)")
-    print(f"{'#' * 90}")
-
-    overall = (
-        df_f.groupby("Config")["F1_Mean"]
-        .mean()
-        .reindex(config_names)
-        .round(decimals)
-        .to_frame(name="F1_Mean")
-    )
-    overall.index = [short_names[c] for c in overall.index]
-    overall["Rank"] = overall["F1_Mean"].rank(ascending=False).astype(int)
-    overall = overall.sort_values("F1_Mean", ascending=False)
-    print(overall.to_string())
-
-    # ---------- PHẦN 5: SỐ LẦN WIN CỦA MỖI CONFIG ----------
-    print(f"\n{'#' * 90}")
-    print("  PHẦN 5 — SỐ LẦN 'WIN' (config có F1 cao nhất)")
-    print(f"{'#' * 90}")
-
-    win_count = {c: 0 for c in config_names}
-    total_cases = 0
-
-    for (src, tgt, shots), grp in df_f.groupby(["Source", "Target", "Shots_Int"]):
-        vals = grp.set_index("Config")["F1_Mean"].reindex(config_names)
-        if vals.isna().all():
-            continue
-        best_cfg = vals.idxmax()
-        win_count[best_cfg] += 1
-        total_cases += 1
-
-    win_df = pd.DataFrame(
-        {
-            "Wins": [win_count[c] for c in config_names],
-            "Win %": [100 * win_count[c] / total_cases for c in config_names],
-        },
-        index=[short_names[c] for c in config_names],
-    ).round(1)
-    win_df = win_df.sort_values("Wins", ascending=False)
-    print(f"Tổng số case (Source × Target × Shot): {total_cases}\n")
-    print(win_df.to_string())
-
-    print(f"\n{'=' * 90}\n")
+    if args.output_dir:
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+        for name, tables in outputs.items():
+            out = args.output_dir / f"k_shot_{name}.csv"
+            pd.concat(tables, ignore_index=True).to_csv(out, index=False, na_rep="N/A")
+            print(out)
 
 
 if __name__ == "__main__":
-    print_k_shot_table(CONFIG_LIST, PROTOCOL)
+    main()
