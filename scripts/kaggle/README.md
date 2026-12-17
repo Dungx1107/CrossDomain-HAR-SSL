@@ -18,7 +18,8 @@ Mỗi workflow có launcher `scripts/kaggle/<workflow>/run.sh`. Có hai chế đ
 
 | Workflow (`METHOD` trong notebook) | Cấu hình | Backbone mặc định |
 |---|---|---|
-| [`tstcc`](tstcc/run.sh), [`swav`](swav/run.sh), [`crosshar`](crosshar/run.sh) | Ba baseline, dùng để so phương pháp và backbone | 5 backbone chung |
+| [`tstcc`](tstcc/run.sh), [`swav`](swav/run.sh) | Baseline quét backbone chung | 5 backbone chung |
+| [`crosshar`](crosshar/run.sh) | So Transformer pretrain của tác giả với CNN chuẩn của dự án | `crosshar_original`, `standard` |
 | [`tstcc_tc_lstm`](tstcc_tc_lstm/run.sh) | Chỉ thay mô-đun temporal contrasting bằng LSTM | `standard` |
 | [`tstcc_fft`](tstcc_fft/run.sh) | Chỉ thay augmentation sang FFT; giữ TC gốc | `standard` |
 | [`tstcc_tcct`](tstcc_tcct/run.sh) | Chỉ thay TC bằng Contrastive Transformer; giữ augmentation gốc | `standard` |
@@ -215,24 +216,79 @@ Chạy full trực tiếp (tự chọn CUDA nếu có, nếu không dùng CPU):
 ```bash
 bash scripts/kaggle/tstcc/run.sh --run-id bench_v1
 bash scripts/kaggle/swav/run.sh --run-id bench_v1
-bash scripts/kaggle/crosshar/run.sh --run-id bench_v1
+bash scripts/kaggle/crosshar/run.sh --run-id crosshar_two_backbones_v1
 ```
+
+CrossHAR mặc định chạy đúng hai backbone. Trên Kaggle/Colab, chọn
+`METHOD = "crosshar"`, đặt `RUN_ID = "crosshar_two_backbones_v1"` và để
+`FULL_ARGS = []` trong notebook. Dùng run ID mới nếu lượt trước đã dùng cấu
+hình 5 backbone. Smoke mặc định chỉ kiểm tra `crosshar_original`; để kiểm tra
+CNN chuẩn, thêm `--backbones standard` vào lệnh smoke.
 
 Local mặc định đọc `data/processed/`; notebook đặt `HAR_DATA_ROOT` rõ ràng
 cho cả Kaggle và Colab.
 Có thể đặt `HAR_PYTHON` để chọn interpreter; nếu không, launcher ưu tiên
 `.venv/bin/python` rồi `python3`. Bash chạy trên Linux/macOS hoặc WSL.
 
+### Biến thể TS-TCC và PCL — chỉ backbone Standard
+
+Chạy từng lệnh từ thư mục gốc repo. Mỗi workflow pretrain trên 4 miền nguồn
+rồi đánh giá đủ 12 cặp có hướng, với cả linear probing và full fine-tuning.
+
+```bash
+bash scripts/kaggle/tstcc_tc_lstm/run.sh --run-id bench_v1 --backbones standard
+bash scripts/kaggle/tstcc_fft/run.sh     --run-id bench_v1 --backbones standard
+bash scripts/kaggle/tstcc_tcct/run.sh    --run-id bench_v1 --backbones standard
+bash scripts/kaggle/tstcc_swav/run.sh    --run-id bench_v1 --backbones standard
+bash scripts/kaggle/tstcc_pcl/run.sh     --run-id bench_v1 --backbones standard
+bash scripts/kaggle/pcl/run.sh          --run-id bench_v1 --backbones standard
+```
+
+Trên Kaggle/Colab, dùng notebook với code runner đã cập nhật: đặt `METHOD`
+bằng một tên workflow ở trên, `RUN_ID = "bench_v1"`, `RUN_FULL = True` và
+`FULL_ARGS = ["--backbones", "standard"]`. Bản Zou đầy đủ không thuộc nhóm
+Standard: dùng `METHOD = "tstcc_zou"` và `FULL_ARGS = []` để chọn `tstcc_lstm`.
+
+### Bổ sung linear probing cho lượt cũ chỉ có full FT
+
+Sau khi tải và giải nén ZIP checkpoint **và** kết quả Kaggle vào cây thư mục
+của repo local, chạy lệnh dưới đây. Không chạy lại pretrain hoặc full FT.
+Ví dụ cho một backbone của TS-TCC; đổi `method` thành `crosshar` hoặc `swav`,
+và đặt đúng backbone, run ID và tham số của lượt cũ nếu khác mặc định.
+
+```bash
+method=tstcc
+backbone=standard
+run_id=bench_v1
+OMP_NUM_THREADS=4 MPLBACKEND=Agg .venv/bin/python -u scripts/03_cross_domain/run_few_shot.py \
+  --method "$method" --backbone "$backbone" \
+  --pretrain_tag "$run_id" --eval_run "$run_id" --append_protocols --freeze_modes full \
+  --pairs uci_har:motion_sense uci_har:hhar_phone uci_har:hhar_watch \
+          motion_sense:uci_har motion_sense:hhar_phone motion_sense:hhar_watch \
+          hhar_phone:uci_har hhar_phone:motion_sense hhar_phone:hhar_watch \
+          hhar_watch:uci_har hhar_watch:motion_sense hhar_watch:hhar_phone \
+  --k_shots 10 20 30 50 80 100 --epochs 40 --batch_size 16 \
+  --seeds 42 100 2024 7 99
+```
+
+`--append_protocols` đối chiếu cấu hình và SHA-256 của checkpoint, target
+train/test với manifest cũ. Kết quả `linear_probe/` nằm cùng cấp với
+`full_ft/` trong từng mức shot, không tạo run ID khác.
+
 ## Mặc định benchmark và output
 
-- Ba baseline quét `standard`, `tstcc`, `cnn_transformer`, `cnn_lstm`, `vit_1d`.
-  Các workflow bổ sung mặc định chỉ chạy backbone đã ghi trong bảng.
+- TS-TCC và SwAV quét `standard`, `tstcc`, `cnn_transformer`, `cnn_lstm`, `vit_1d`.
+  CrossHAR chỉ quét `crosshar_original` và `standard` mặc định. Vẫn có thể
+  chọn backbone cũ của CrossHAR bằng `--backbones` để tiếp tục lượt trước.
 - Miền: UCI-HAR, MotionSense, HHAR Phone và HHAR Watch. Mỗi checkpoint nguồn
   chạy ngay với ba miền đích còn lại, không có vòng sàng lọc.
 - Pretrain trên source train; CrossHAR cần thêm source val độc lập. Không cần
   `dataset_all.pt`.
-- Fine-tune full với 10, 20, 30, 50, 80, 100 mẫu/lớp từ target train, 5 seed,
-  giữ epoch cuối và chấm trên target test.
+- Chạy full fine-tuning (`full_ft/`) và linear probing (`linear_probe/`)
+  với 10, 20, 30, 50, 80, 100 mẫu/lớp từ target train, 5 seed, giữ epoch cuối
+  và chấm trên target test. Mỗi protocol lưu `seeds/<seed>/metrics.json` và
+  `detailed_all_seeds.json` với confusion matrix từng seed (hàng là nhãn thật,
+  cột là nhãn dự đoán).
 - Checkpoint: `checkpoints/ssl_pretrain/<method>/<variant>/<backbone>/<source>/<run-id>/`.
 - Kết quả: `outputs_evaluation/cross_k_shot/<source>_to_<target>/<method>/<variant>/<backbone>/<run-id>/`.
 - Log: `benchmark_logs/<workflow>/<run-id>/`. File log ghi ngay theo dòng,

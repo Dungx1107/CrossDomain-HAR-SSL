@@ -1,3 +1,7 @@
+DEFAULT_BACKBONES = ("crosshar_original", "standard")
+CROSSHAR_BACKBONES = (*DEFAULT_BACKBONES, "tstcc", "cnn_transformer", "cnn_lstm", "vit_1d")
+
+
 class CrossHARConfig:
     # 1. Hàm loss: L_total = ALPHA * L_m (MSM) + BETA * L_r (Contrastive)
     ALPHA = 6.0  # Trọng số MSM ở Stage B; Stage A dùng MSM không nhân hệ số (1.0).

@@ -45,7 +45,8 @@ parser.add_argument("--freeze_modes", nargs="+", type=str, default=["none"],
                     help="Các chế độ chạy: 'full', 'none', 'partial' (mặc định 1 block), hoặc 'partial:N' (mở N block)")
 parser.add_argument("--method", type=str, default="tstcc", choices=["tstcc", "swav", "crosshar", "tstcc_swav", "pcl", "tstcc_pcl"])
 parser.add_argument("--backbone", type=str, default="standard",
-                    choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm", "cnn_lstm_il", "tstcc_lstm"])
+                    choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm",
+                             "cnn_lstm_il", "tstcc_lstm", "crosshar_original"])
 parser.add_argument("--pretrain_tag", type=str, default="",
                     help="ID lượt pretrain; mặc định default.")
 parser.add_argument("--variant", default="", help="Biến thể bổ sung: tc_lstm, tcct_fft, ...")

@@ -1,0 +1,50 @@
+{
+  "method": "tstcc_pcl",
+  "run_id": "bench_v1",
+  "smoke_only": false,
+  "device": "cuda",
+  "backbones": [
+    "standard"
+  ],
+  "domains": [
+    "uci_har",
+    "motion_sense",
+    "hhar_phone",
+    "hhar_watch"
+  ],
+  "pretrain_epochs": 60,
+  "pretrain_batch": 64,
+  "warmup_msm_epochs": 15,
+  "finetune_epochs": 40,
+  "finetune_batch": 16,
+  "pretrain_seed": 42,
+  "seeds": [
+    42,
+    100,
+    2024,
+    7,
+    99
+  ],
+  "shots": [
+    10,
+    20,
+    30,
+    50,
+    80,
+    100
+  ],
+  "data": {
+    "uci_har/train": "e495a831759c9f91f1571e75b23ba8f5602e8c431d67a92b8a7da46a3b3b9a8f",
+    "uci_har/test": "9cb44fdc31f42f80d1d1b23b8e666388d86d63b3b9f32187c9c7c614d2bf8a72",
+    "motion_sense/train": "e269a152c6e914a038fda311ad45d7bbed219f370829387a32b73b06e44aa467",
+    "motion_sense/test": "fa6fc02c84bc1d4a41189868a8aa8f5ef996511440b1f741ee4548cbfaa9b864",
+    "hhar_phone/train": "a23954edc0ad698baaaa0556b5f9a08940bdea341779e4a337a5d3c50472bd39",
+    "hhar_phone/test": "4f11ffa79058d4f9052695c37bef0716a34b4f40aaf48bd4c674bbd2e1a74558",
+    "hhar_watch/train": "fc93f9c510b5cc40b550557350859cd5688fdaa41e893af5b9cb99d07dfd5a96",
+    "hhar_watch/test": "9e614dedefec759c4685d0bc142e62395e976f7b222b1d77a1004e8ff05e0140"
+  },
+  "transfer_protocols": [
+    "none",
+    "full"
+  ]
+}

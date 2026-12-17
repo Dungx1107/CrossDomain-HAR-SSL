@@ -72,7 +72,7 @@ def build_transfer_model(
         classifier: Optional[nn.Module] = None,
         num_classes: int = 5,
         in_channels: int = 6,
-        feature_dim: int = 128,
+        feature_dim: Optional[int] = None,
         device: str = "cpu"
 ) -> HARClassifier:
     """
@@ -82,6 +82,9 @@ def build_transfer_model(
     ckpt_path = Path(encoder_checkpoint_path)
     if not ckpt_path.exists():
         raise FileNotFoundError(f"❌ Không tìm thấy file trọng số SSL tại: {ckpt_path}")
+
+    if feature_dim is None:
+        feature_dim = getattr(encoder, "feature_dim", 128)
 
     used_encoder = encoder if encoder is not None else StandardSensorEncoder1D(
         in_channels=in_channels,

@@ -20,13 +20,14 @@ sys.path.insert(0, str(ROOT))
 import torch
 from config.data_paths import DATA_ROOT
 from config.datasets.registry import DATASETS
+from config.methods.crosshar_config import CROSSHAR_BACKBONES, DEFAULT_BACKBONES as CROSSHAR_DEFAULT_BACKBONES
 from scripts.kaggle._recipes import RECIPES
 from utils.checkpoint_paths import cross_k_shot_dir, get_output_root, run_component, ssl_checkpoint_path
 from utils.data_io import data_sha256
 
 BACKBONES = ("standard", "tstcc", "cnn_transformer", "cnn_lstm", "vit_1d")
 EXTENDED_BACKBONES = (*BACKBONES, "cnn_lstm_il", "tstcc_lstm")
-BASELINE_SWEEP = {"tstcc", "swav", "crosshar"}
+BASELINE_SWEEP = {"tstcc", "swav"}
 TRANSFER_PROTOCOLS = {
     "none": ("full_ft", "full_finetuning"),
     "full": ("linear_probe", "linear_probing"),
@@ -40,7 +41,7 @@ def parse_args():
     parser.add_argument("--smoke-only", action="store_true",
                         help="Run only the short smoke test. Omit this flag to run full directly.")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
-    parser.add_argument("--backbones", nargs="+", choices=EXTENDED_BACKBONES)
+    parser.add_argument("--backbones", nargs="+", choices=(*EXTENDED_BACKBONES, CROSSHAR_DEFAULT_BACKBONES[0]))
     parser.add_argument("--domains", nargs="+", choices=DATASETS, default=list(DATASETS))
     parser.add_argument("--pretrain-epochs", type=int)
     parser.add_argument("--pretrain-batch", type=int)
@@ -57,11 +58,17 @@ def parse_args():
     if args.pretrain_batch is None:
         args.pretrain_batch = recipe.batch_size
     if args.backbones is None:
-        args.backbones = list(BACKBONES) if args.method in BASELINE_SWEEP else [recipe.backbone or "standard"]
+        if recipe.method == "crosshar":
+            args.backbones = list(CROSSHAR_DEFAULT_BACKBONES)
+        elif args.method in BASELINE_SWEEP:
+            args.backbones = list(BACKBONES)
+        else:
+            args.backbones = [recipe.backbone or "standard"]
     if recipe.backbone and args.backbones != [recipe.backbone]:
         parser.error(f"{args.method} requires --backbones {recipe.backbone}")
-    if recipe.method in ("swav", "crosshar") and any(backbone not in BACKBONES for backbone in args.backbones):
-        parser.error(f"{recipe.method} only supports {', '.join(BACKBONES)}")
+    supported = {"swav": BACKBONES, "crosshar": CROSSHAR_BACKBONES}.get(recipe.method, EXTENDED_BACKBONES)
+    if any(backbone not in supported for backbone in args.backbones):
+        parser.error(f"{recipe.method} only supports {', '.join(supported)}")
     if min(args.pretrain_epochs, args.finetune_epochs, args.finetune_batch) < 1 or args.pretrain_batch < 2:
         parser.error("Epochs and fine-tune batch must be positive; pretrain batch must be at least 2.")
     if args.method == "crosshar" and not args.smoke_only:

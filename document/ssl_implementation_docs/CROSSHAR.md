@@ -2,13 +2,16 @@
 
 ## Phạm vi và nguồn đối chiếu
 
-Đây là **CrossHAR thích nghi với backbone chung của dự án**, không phải cam kết
-sao chép nguyên bản mọi chi tiết kiến trúc/siêu tham số của tác giả.
+Workflow mặc định so sánh **backbone pretrain của tác giả** (`crosshar_original`)
+với backbone CNN chung của dự án (`standard`) dưới cùng protocol few-shot.
+Đây là đối chiếu backbone, không phải tái lập toàn bộ bài báo.
 
 Mã chính thức đã đối chiếu:
 
 - [models.py](https://github.com/kingdomrush2/CrossHAR/blob/main/models.py):
-  `MaskedModel4Pretrain`, reconstruction head.
+  `MaskedModel4Pretrain`, Transformer encoder và reconstruction head.
+- [pretrain_model.json](https://github.com/kingdomrush2/CrossHAR/blob/main/config/pretrain_model.json):
+  cấu hình `base_v1` của Transformer pretrain.
 - [Contrastive.py](https://github.com/kingdomrush2/CrossHAR/blob/main/Contrastive.py):
   context-token Transformer, projection head.
 - [train.py](https://github.com/kingdomrush2/CrossHAR/blob/main/train.py):
@@ -56,13 +59,17 @@ Stage B: L = 6*L_m + L_r
 
 | `--backbone` | Encoder | Ghi chú |
 |---|---|---|
-| `standard` | `StandardSensorEncoder1D` | Backbone CNN chung bốn block; mặc định CLI là `cnn_transformer`. |
+| `crosshar_original` | `CrossHAROriginalEncoder` | Transformer gốc, 1 block, hidden 72, 4 head, FFN 144, positional embedding học được. Mặc định CLI pretrain trực tiếp. |
+| `standard` | `StandardSensorEncoder1D` | Backbone CNN chung bốn block, giữ nguyên kiến trúc. |
 | `tstcc` | `TSTCCEncoder` | CNN ba block của TS-TCC. |
 | `cnn_transformer` | `CNNTransformerEncoder` | CNN kết hợp Transformer. |
 | `vit_1d` | `ViT1DEncoder` | Patch embedding + Transformer 1D. |
 | `cnn_lstm` | `CNNLSTMEncoder` | CNN nối tiếp LSTM một chiều. |
 
-  Feature channels dự kiến là 128. Trainer dò `(feature_dim, feature_length)`
+  `crosshar_original` mở bảng vị trí từ 120 lên 128 để khớp cửa sổ của dự án;
+  không dùng pooling hoặc chia patch, nên output là `(B, 72, 128)`. Kiến trúc giữ
+  cách chuẩn hóa embedding và residual sau attention như mã gốc. Các backbone
+  chung vẫn có 128 feature channels. Trainer dò `(feature_dim, feature_length)`
   bằng forward thử, rồi dừng nếu chiều feature không khớp head. Nếu encoder
   nén trục thời gian, adapter nội suy latent feature về 128 vị trí trước
   reconstruction head; thao tác đó không khôi phục thông tin thời gian đã mất.
@@ -158,10 +165,10 @@ target trong joint forward. `x_recon` trả về là reconstruction của weak v
 
 ## Những khác biệt có chủ đích vẫn giữ
 
-- Backbone `standard`, `tstcc`, CNN-Transformer, ViT... do người dùng chọn.
-  Không thay backbone chung bằng Transformer nguyên bản của tác giả. Backbone
-  pooled vẫn có giới hạn độ phân giải thời gian; latent interpolation là adapter,
-  không khôi phục thông tin đã mất. Không coi đây là full reproduction.
+- `crosshar_original` chỉ tái hiện Transformer dùng trong pretrain và được huấn
+  luyện lại trong dự án; không nạp checkpoint công bố của tác giả. `standard` và
+  các backbone cũ vẫn chọn được. Với backbone pooled, latent interpolation chỉ
+  là adapter, không khôi phục thông tin đã mất.
 - Sinh augmentation online thay vì cố định hai view một lần khi tạo dataset.
 - Mask policy đã sửa theo repo gốc: chọn khoảng 15% thời điểm; **mỗi view/mẫu**
   có xác suất 80% zero toàn bộ vùng chọn và 20% để nguyên. Không phải chia

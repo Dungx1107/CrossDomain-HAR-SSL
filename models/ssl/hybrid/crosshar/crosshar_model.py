@@ -136,14 +136,13 @@ class CrossHARPretrainModel(nn.Module):
             self,
             backbone_type: str = "cnn_transformer",
             in_channels: int = 6,
-            feature_dim: int = 128,
+            feature_dim: int | None = None,
             feature_length: int = 128,
             mask_ratio: float = 0.15,
             temperature: float = 0.2,
             mask_prob: float = CrossHARConfig.MASK_PROB,
     ):
         super().__init__()
-        self.feature_dim = feature_dim
         self.feature_length = feature_length
         if not 0 <= mask_prob <= 1:
             raise ValueError("mask_prob must be in [0, 1]")
@@ -151,9 +150,10 @@ class CrossHARPretrainModel(nn.Module):
         self.nt_xent = NTXentLoss(temperature=temperature)
 
         self.encoder = build_encoder(backbone_type=backbone_type, in_channels=in_channels)
+        self.feature_dim = feature_dim if feature_dim is not None else getattr(self.encoder, "feature_dim", 128)
         self.mask_generator = SegmentMaskGenerator(mask_ratio=mask_ratio)
-        self.decoder = SensorReconstructionHead(feature_dim, in_channels)
-        self.proj_head = ContrastiveProjectionHead(in_dim=feature_dim)
+        self.decoder = SensorReconstructionHead(self.feature_dim, in_channels)
+        self.proj_head = ContrastiveProjectionHead(in_dim=self.feature_dim)
 
     def _masked_encode(self, x: torch.Tensor):
         mask = self.mask_generator(x)

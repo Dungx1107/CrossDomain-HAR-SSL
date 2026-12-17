@@ -1,0 +1,117 @@
+
+[20:18:00] START hhar_phone_pretrain
+$ /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/.venv/bin/python -u scripts/02_pretrain_ssl/run_pretrain_tstcc_pcl.py --datasets hhar_phone --backbone standard --tag bench_v1 --epochs 60 --batch_size 64 --seed 42 --num_workers 2
+Log: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/benchmark_logs/tstcc_pcl/bench_v1/standard/hhar_phone_pretrain.log
+=====================================================================================
+🌟 PRETRAIN TSTCC_PCL TRÊN: ['hhar_phone'] | Thiết bị: CUDA
+🧠 Backbone: STANDARD | Epochs: 60 | Batch: 64 | λ_tc=1.0 λ_cc=0.7 λ_proto=1.0 | warm-up=6 | min_t=0
+=====================================================================================
+=====================================================================================
+🚀 PRETRAIN SSL (TS-TCC x PCL) | Dataset: HHAR_PHONE | N = 25,345
+   📂 Nguồn      : /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/data/processed/hhar/hhar_phone/train.pt
+   📁 Lưu tại    : /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/hhar_phone/bench_v1
+   🧠 Backbone: STANDARD | T_out=8 | t ∈ [0, 4] | Thiết bị: CUDA
+   ⏱️ Epochs: 60 (warm-up TS-TCC: 6) | Batch: 64
+   🔵 K = [127, 253, 507] | λ_tc=1.0 λ_cc=0.7 λ_proto=1.0 | τ_proto=0.2
+=====================================================================================
+Epoch [001/060] (warmup) | Total: 5.7526 (TC: 3.9426, CC: 2.5857, Proto: 0.0000) | ProtoAcc:   0.0% | gnorm: 6.93 | 9.6s/epoch (E-step 0.0s, chờ data 0.1s) | ETA 9.5 phút
+⚡ [NVIDIA GeForce RTX 2050] Load: 29% | VRAM: 506.9/4096.0 MB (12.4%) | Nhiệt độ: 62°C
+Epoch [005/060] (warmup) | Total: 3.2118 (TC: 1.9730, CC: 1.7696, Proto: 0.0000) | ProtoAcc:   0.0% | gnorm: 6.56 | 8.5s/epoch (E-step 0.0s, chờ data 0.1s) | ETA 7.8 phút
+⚡ [NVIDIA GeForce RTX 2050] Load: 38% | VRAM: 506.9/4096.0 MB (12.4%) | Nhiệt độ: 62°C
+Epoch [007/060] (proto) | Total: 5.9994 (TC: 1.7584, CC: 1.7687, Proto: 3.0029) | ProtoAcc:  20.4% | gnorm: 8.88 | 11.4s/epoch (E-step 1.3s, chờ data 0.1s) | ETA 10.1 phút | NMI: K127=0.470, K253=0.431, K507=0.400
+   🧩 [E-step ep007] K=127  | Entropy/lnK: 0.982 | Cỡ cụm: [36, 504] | Rỗng: 0 | φ: [0.081, 0.307]
+   🧩 [E-step ep007] K=253  | Entropy/lnK: 0.980 | Cỡ cụm: [12, 240] | Rỗng: 0 | φ: [0.065, 0.341]
+   🧩 [E-step ep007] K=507  | Entropy/lnK: 0.975 | Cỡ cụm: [2, 236] | Rỗng: 0 | φ: [0.047, 0.376]
+⚡ [NVIDIA GeForce RTX 2050] Load: 34% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+Epoch [010/060] (proto) | Total: 5.8638 (TC: 1.6721, CC: 1.7794, Proto: 2.9461) | ProtoAcc:  21.2% | gnorm: 8.01 | 10.1s/epoch (E-step 1.1s, chờ data 0.1s) | ETA 8.4 phút | NMI: K127=0.471, K253=0.432, K507=0.400
+   🧩 [E-step ep010] K=127  | Entropy/lnK: 0.980 | Cỡ cụm: [36, 611] | Rỗng: 0 | φ: [0.073, 0.309]
+   🧩 [E-step ep010] K=253  | Entropy/lnK: 0.976 | Cỡ cụm: [1, 252] | Rỗng: 0 | φ: [0.057, 0.372]
+   🧩 [E-step ep010] K=507  | Entropy/lnK: 0.976 | Cỡ cụm: [2, 178] | Rỗng: 0 | φ: [0.041, 0.403]
+⚡ [NVIDIA GeForce RTX 2050] Load: 36% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+[20:20:30] RUNNING hhar_phone_pretrain: PID 52630, elapsed 150s; no new output for 50s
+Epoch [015/060] (proto) | Total: 5.5215 (TC: 1.4845, CC: 1.7151, Proto: 2.8364) | ProtoAcc:  23.4% | gnorm: 7.92 | 10.9s/epoch (E-step 1.1s, chờ data 0.1s) | ETA 8.2 phút | NMI: K127=0.471, K253=0.435, K507=0.402
+   🧩 [E-step ep015] K=127  | Entropy/lnK: 0.979 | Cỡ cụm: [34, 508] | Rỗng: 0 | φ: [0.070, 0.320]
+   🧩 [E-step ep015] K=253  | Entropy/lnK: 0.976 | Cỡ cụm: [7, 331] | Rỗng: 0 | φ: [0.064, 0.358]
+   🧩 [E-step ep015] K=507  | Entropy/lnK: 0.976 | Cỡ cụm: [1, 156] | Rỗng: 0 | φ: [0.058, 0.390]
+⚡ [NVIDIA GeForce RTX 2050] Load: 31% | VRAM: 592.1/4096.0 MB (14.5%) | Nhiệt độ: 62°C
+Epoch [020/060] (proto) | Total: 5.3498 (TC: 1.3616, CC: 1.6729, Proto: 2.8172) | ProtoAcc:  24.9% | gnorm: 7.92 | 10.5s/epoch (E-step 1.1s, chờ data 0.1s) | ETA 7.0 phút | NMI: K127=0.480, K253=0.438, K507=0.402
+   🧩 [E-step ep020] K=127  | Entropy/lnK: 0.978 | Cỡ cụm: [35, 485] | Rỗng: 0 | φ: [0.078, 0.295]
+   🧩 [E-step ep020] K=253  | Entropy/lnK: 0.976 | Cỡ cụm: [6, 330] | Rỗng: 0 | φ: [0.063, 0.341]
+   🧩 [E-step ep020] K=507  | Entropy/lnK: 0.977 | Cỡ cụm: [2, 214] | Rỗng: 0 | φ: [0.052, 0.358]
+⚡ [NVIDIA GeForce RTX 2050] Load: 36% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+[20:22:00] RUNNING hhar_phone_pretrain: PID 52630, elapsed 240s; no new output for 33s
+Epoch [025/060] (proto) | Total: 5.1641 (TC: 1.2647, CC: 1.6308, Proto: 2.7578) | ProtoAcc:  25.9% | gnorm: 7.92 | 11.3s/epoch (E-step 1.1s, chờ data 0.1s) | ETA 6.6 phút | NMI: K127=0.476, K253=0.440, K507=0.404
+   🧩 [E-step ep025] K=127  | Entropy/lnK: 0.982 | Cỡ cụm: [36, 471] | Rỗng: 0 | φ: [0.080, 0.314]
+   🧩 [E-step ep025] K=253  | Entropy/lnK: 0.975 | Cỡ cụm: [6, 318] | Rỗng: 0 | φ: [0.063, 0.351]
+   🧩 [E-step ep025] K=507  | Entropy/lnK: 0.976 | Cỡ cụm: [2, 169] | Rỗng: 0 | φ: [0.055, 0.374]
+⚡ [NVIDIA GeForce RTX 2050] Load: 32% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+[20:23:00] RUNNING hhar_phone_pretrain: PID 52630, elapsed 300s; no new output for 39s
+Epoch [030/060] (proto) | Total: 5.0644 (TC: 1.2139, CC: 1.6148, Proto: 2.7202) | ProtoAcc:  26.4% | gnorm: 7.62 | 10.8s/epoch (E-step 1.1s, chờ data 0.1s) | ETA 5.4 phút | NMI: K127=0.478, K253=0.439, K507=0.404
+   🧩 [E-step ep030] K=127  | Entropy/lnK: 0.974 | Cỡ cụm: [7, 504] | Rỗng: 0 | φ: [0.074, 0.318]
+   🧩 [E-step ep030] K=253  | Entropy/lnK: 0.979 | Cỡ cụm: [13, 263] | Rỗng: 0 | φ: [0.069, 0.348]
+   🧩 [E-step ep030] K=507  | Entropy/lnK: 0.974 | Cỡ cụm: [3, 177] | Rỗng: 0 | φ: [0.061, 0.367]
+⚡ [NVIDIA GeForce RTX 2050] Load: 36% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+[20:24:00] RUNNING hhar_phone_pretrain: PID 52630, elapsed 360s; no new output for 46s
+Epoch [035/060] (proto) | Total: 5.0083 (TC: 1.1649, CC: 1.6030, Proto: 2.7213) | ProtoAcc:  26.9% | gnorm: 7.26 | 10.7s/epoch (E-step 1.2s, chờ data 0.1s) | ETA 4.5 phút | NMI: K127=0.478, K253=0.439, K507=0.404
+   🧩 [E-step ep035] K=127  | Entropy/lnK: 0.977 | Cỡ cụm: [25, 708] | Rỗng: 0 | φ: [0.091, 0.307]
+   🧩 [E-step ep035] K=253  | Entropy/lnK: 0.978 | Cỡ cụm: [12, 265] | Rỗng: 0 | φ: [0.061, 0.350]
+   🧩 [E-step ep035] K=507  | Entropy/lnK: 0.976 | Cỡ cụm: [1, 163] | Rỗng: 0 | φ: [0.048, 0.395]
+⚡ [NVIDIA GeForce RTX 2050] Load: 34% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+[20:25:00] RUNNING hhar_phone_pretrain: PID 52630, elapsed 420s; no new output for 51s
+Epoch [040/060] (proto) | Total: 4.8478 (TC: 1.1405, CC: 1.5762, Proto: 2.6040) | ProtoAcc:  28.5% | gnorm: 7.19 | 10.9s/epoch (E-step 1.2s, chờ data 0.1s) | ETA 3.6 phút | NMI: K127=0.483, K253=0.441, K507=0.405
+   🧩 [E-step ep040] K=127  | Entropy/lnK: 0.966 | Cỡ cụm: [9, 687] | Rỗng: 0 | φ: [0.105, 0.318]
+   🧩 [E-step ep040] K=253  | Entropy/lnK: 0.978 | Cỡ cụm: [5, 257] | Rỗng: 0 | φ: [0.064, 0.330]
+   🧩 [E-step ep040] K=507  | Entropy/lnK: 0.975 | Cỡ cụm: [1, 168] | Rỗng: 0 | φ: [0.057, 0.374]
+⚡ [NVIDIA GeForce RTX 2050] Load: 31% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+Epoch [045/060] (proto) | Total: 4.8036 (TC: 1.1027, CC: 1.5593, Proto: 2.6094) | ProtoAcc:  29.2% | gnorm: 7.24 | 11.0s/epoch (E-step 1.2s, chờ data 0.1s) | ETA 2.8 phút | NMI: K127=0.485, K253=0.442, K507=0.406
+   🧩 [E-step ep045] K=127  | Entropy/lnK: 0.977 | Cỡ cụm: [3, 556] | Rỗng: 0 | φ: [0.064, 0.317]
+   🧩 [E-step ep045] K=253  | Entropy/lnK: 0.974 | Cỡ cụm: [7, 328] | Rỗng: 0 | φ: [0.084, 0.327]
+   🧩 [E-step ep045] K=507  | Entropy/lnK: 0.974 | Cỡ cụm: [2, 236] | Rỗng: 0 | φ: [0.064, 0.385]
+⚡ [NVIDIA GeForce RTX 2050] Load: 30% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+[20:26:30] RUNNING hhar_phone_pretrain: PID 52630, elapsed 510s; no new output for 31s
+Epoch [050/060] (proto) | Total: 4.7892 (TC: 1.0880, CC: 1.5477, Proto: 2.6178) | ProtoAcc:  30.1% | gnorm: 7.06 | 11.2s/epoch (E-step 1.1s, chờ data 0.1s) | ETA 1.9 phút | NMI: K127=0.487, K253=0.443, K507=0.406
+   🧩 [E-step ep050] K=127  | Entropy/lnK: 0.974 | Cỡ cụm: [16, 603] | Rỗng: 0 | φ: [0.078, 0.311]
+   🧩 [E-step ep050] K=253  | Entropy/lnK: 0.975 | Cỡ cụm: [4, 255] | Rỗng: 0 | φ: [0.067, 0.345]
+   🧩 [E-step ep050] K=507  | Entropy/lnK: 0.975 | Cỡ cụm: [1, 224] | Rỗng: 0 | φ: [0.062, 0.380]
+⚡ [NVIDIA GeForce RTX 2050] Load: 30% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+[20:27:30] RUNNING hhar_phone_pretrain: PID 52630, elapsed 570s; no new output for 37s
+Epoch [055/060] (proto) | Total: 4.6608 (TC: 1.0529, CC: 1.5243, Proto: 2.5409) | ProtoAcc:  31.4% | gnorm: 6.93 | 10.2s/epoch (E-step 1.2s, chờ data 0.1s) | ETA 0.9 phút | NMI: K127=0.478, K253=0.443, K507=0.406
+   🧩 [E-step ep055] K=127  | Entropy/lnK: 0.980 | Cỡ cụm: [15, 510] | Rỗng: 0 | φ: [0.101, 0.308]
+   🧩 [E-step ep055] K=253  | Entropy/lnK: 0.974 | Cỡ cụm: [13, 279] | Rỗng: 0 | φ: [0.076, 0.337]
+   🧩 [E-step ep055] K=507  | Entropy/lnK: 0.974 | Cỡ cụm: [1, 188] | Rỗng: 0 | φ: [0.062, 0.381]
+⚡ [NVIDIA GeForce RTX 2050] Load: 41% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 61°C
+Epoch [060/060] (proto) | Total: 4.8371 (TC: 1.0503, CC: 1.5430, Proto: 2.7068) | ProtoAcc:  29.9% | gnorm: 6.85 | 9.2s/epoch (E-step 1.1s, chờ data 0.0s) | ETA 0.0 phút | NMI: K127=0.480, K253=0.441, K507=0.406
+   🧩 [E-step ep060] K=127  | Entropy/lnK: 0.981 | Cỡ cụm: [45, 670] | Rỗng: 0 | φ: [0.081, 0.303]
+   🧩 [E-step ep060] K=253  | Entropy/lnK: 0.979 | Cỡ cụm: [5, 367] | Rỗng: 0 | φ: [0.069, 0.333]
+   🧩 [E-step ep060] K=507  | Entropy/lnK: 0.974 | Cỡ cụm: [1, 187] | Rỗng: 0 | φ: [0.039, 0.380]
+⚡ [NVIDIA GeForce RTX 2050] Load: 40% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 61°C
+📊 Đã lưu lịch sử loss tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/hhar_phone/bench_v1/history.csv
+📈 Đã lưu biểu đồ phân tích tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/hhar_phone/bench_v1/loss_curve.png
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 79,808
+🔥 Tham số huấn luyện (Trainable) : 79,808
+💾 Dung lượng trọng số (Size)     : 0.3044 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.354 ms / sample (trên cuda)
+===========================================================================
+
+📊 Đã lưu độ phức tạp tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/hhar_phone/bench_v1/complexity.json
+
+=====================================================================================
+🎉 HOÀN THÀNH PRETRAIN TS-TCC x PCL
+   📁 Checkpoint (encoder epoch cuối): /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/hhar_phone/bench_v1/encoder.pt
+   📉 Loss cuối : 4.83713 (TC 1.0503, Proto 2.7068, ProtoAcc 29.9%)
+   📊 Tổng số mẫu: 25,345
+   ⏱️ Tổng thời gian: 00:10:26 (626.3s) | trong đó E-step: 61.9s
+   ⚡ Peak VRAM (PyTorch): 76.4 MB
+=====================================================================================
+
+=====================================================================================
+🎉 HOÀN THÀNH PRETRAIN! Thời gian từng dataset (gồm cả setup): {'hhar_phone': '00:10:28'}
+=====================================================================================
+[20:28:31] EXIT OK hhar_phone_pretrain (631.4s)

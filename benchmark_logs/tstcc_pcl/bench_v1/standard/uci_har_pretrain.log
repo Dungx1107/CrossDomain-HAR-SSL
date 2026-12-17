@@ -1,0 +1,110 @@
+
+[20:01:33] START uci_har_pretrain
+$ /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/.venv/bin/python -u scripts/02_pretrain_ssl/run_pretrain_tstcc_pcl.py --datasets uci_har --backbone standard --tag bench_v1 --epochs 60 --batch_size 64 --seed 42 --num_workers 2
+Log: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/benchmark_logs/tstcc_pcl/bench_v1/standard/uci_har_pretrain.log
+=====================================================================================
+🌟 PRETRAIN TSTCC_PCL TRÊN: ['uci_har'] | Thiết bị: CUDA
+🧠 Backbone: STANDARD | Epochs: 60 | Batch: 64 | λ_tc=1.0 λ_cc=0.7 λ_proto=1.0 | warm-up=6 | min_t=0
+=====================================================================================
+=====================================================================================
+🚀 PRETRAIN SSL (TS-TCC x PCL) | Dataset: UCI_HAR | N = 5,867
+   📂 Nguồn      : /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/data/processed/uci_har/train.pt
+   📁 Lưu tại    : /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/uci_har/bench_v1
+   🧠 Backbone: STANDARD | T_out=8 | t ∈ [0, 4] | Thiết bị: CUDA
+   ⏱️ Epochs: 60 (warm-up TS-TCC: 6) | Batch: 64
+   🔵 K = [29, 59, 117] | λ_tc=1.0 λ_cc=0.7 λ_proto=1.0 | τ_proto=0.2
+=====================================================================================
+Epoch [001/060] (warmup) | Total: 9.2616 (TC: 6.5783, CC: 3.8332, Proto: 0.0000) | ProtoAcc:   0.0% | gnorm: 5.79 | 3.7s/epoch (E-step 0.0s, chờ data 0.1s) | ETA 3.6 phút
+⚡ [NVIDIA GeForce RTX 2050] Load: 35% | VRAM: 506.9/4096.0 MB (12.4%) | Nhiệt độ: 56°C
+Epoch [005/060] (warmup) | Total: 6.3248 (TC: 4.3699, CC: 2.7928, Proto: 0.0000) | ProtoAcc:   0.0% | gnorm: 7.41 | 2.2s/epoch (E-step 0.0s, chờ data 0.0s) | ETA 2.0 phút
+⚡ [NVIDIA GeForce RTX 2050] Load: 34% | VRAM: 506.9/4096.0 MB (12.4%) | Nhiệt độ: 57°C
+Epoch [007/060] (proto) | Total: 8.9897 (TC: 4.1964, CC: 2.7736, Proto: 2.8517) | ProtoAcc:  16.9% | gnorm: 8.63 | 3.2s/epoch (E-step 0.9s, chờ data 0.0s) | ETA 2.8 phút | NMI: K29=0.477, K59=0.468, K117=0.456
+   🧩 [E-step ep007] K=29   | Entropy/lnK: 0.948 | Cỡ cụm: [53, 582] | Rỗng: 0 | φ: [0.095, 0.280]
+   🧩 [E-step ep007] K=59   | Entropy/lnK: 0.975 | Cỡ cụm: [18, 281] | Rỗng: 0 | φ: [0.079, 0.321]
+   🧩 [E-step ep007] K=117  | Entropy/lnK: 0.974 | Cỡ cụm: [14, 114] | Rỗng: 0 | φ: [0.059, 0.354]
+⚡ [NVIDIA GeForce RTX 2050] Load: 32% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 58°C
+Epoch [010/060] (proto) | Total: 8.8486 (TC: 4.0436, CC: 2.7499, Proto: 2.8800) | ProtoAcc:  16.2% | gnorm: 8.20 | 2.7s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 2.2 phút | NMI: K29=0.502, K59=0.477, K117=0.458
+   🧩 [E-step ep010] K=29   | Entropy/lnK: 0.970 | Cỡ cụm: [57, 510] | Rỗng: 0 | φ: [0.100, 0.268]
+   🧩 [E-step ep010] K=59   | Entropy/lnK: 0.981 | Cỡ cụm: [43, 216] | Rỗng: 0 | φ: [0.067, 0.325]
+   🧩 [E-step ep010] K=117  | Entropy/lnK: 0.979 | Cỡ cụm: [6, 130] | Rỗng: 0 | φ: [0.060, 0.358]
+⚡ [NVIDIA GeForce RTX 2050] Load: 31% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 59°C
+Epoch [015/060] (proto) | Total: 8.6325 (TC: 3.8783, CC: 2.7137, Proto: 2.8546) | ProtoAcc:  16.8% | gnorm: 7.85 | 2.3s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 1.7 phút | NMI: K29=0.523, K59=0.491, K117=0.462
+   🧩 [E-step ep015] K=29   | Entropy/lnK: 0.958 | Cỡ cụm: [50, 545] | Rỗng: 0 | φ: [0.100, 0.287]
+   🧩 [E-step ep015] K=59   | Entropy/lnK: 0.965 | Cỡ cụm: [13, 334] | Rỗng: 0 | φ: [0.073, 0.314]
+   🧩 [E-step ep015] K=117  | Entropy/lnK: 0.975 | Cỡ cụm: [6, 143] | Rỗng: 0 | φ: [0.052, 0.347]
+⚡ [NVIDIA GeForce RTX 2050] Load: 31% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 61°C
+Epoch [020/060] (proto) | Total: 8.2536 (TC: 3.7762, CC: 2.6347, Proto: 2.6331) | ProtoAcc:  19.1% | gnorm: 7.61 | 2.2s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 1.5 phút | NMI: K29=0.518, K59=0.487, K117=0.468
+   🧩 [E-step ep020] K=29   | Entropy/lnK: 0.977 | Cỡ cụm: [51, 423] | Rỗng: 0 | φ: [0.099, 0.278]
+   🧩 [E-step ep020] K=59   | Entropy/lnK: 0.975 | Cỡ cụm: [15, 194] | Rỗng: 0 | φ: [0.072, 0.306]
+   🧩 [E-step ep020] K=117  | Entropy/lnK: 0.977 | Cỡ cụm: [9, 142] | Rỗng: 0 | φ: [0.060, 0.348]
+⚡ [NVIDIA GeForce RTX 2050] Load: 33% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+Epoch [025/060] (proto) | Total: 8.1296 (TC: 3.6639, CC: 2.5914, Proto: 2.6518) | ProtoAcc:  20.3% | gnorm: 7.47 | 2.3s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 1.4 phút | NMI: K29=0.515, K59=0.494, K117=0.474
+   🧩 [E-step ep025] K=29   | Entropy/lnK: 0.954 | Cỡ cụm: [23, 692] | Rỗng: 0 | φ: [0.117, 0.290]
+   🧩 [E-step ep025] K=59   | Entropy/lnK: 0.977 | Cỡ cụm: [23, 202] | Rỗng: 0 | φ: [0.084, 0.330]
+   🧩 [E-step ep025] K=117  | Entropy/lnK: 0.973 | Cỡ cụm: [6, 202] | Rỗng: 0 | φ: [0.059, 0.351]
+⚡ [NVIDIA GeForce RTX 2050] Load: 31% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+Epoch [030/060] (proto) | Total: 7.9245 (TC: 3.5802, CC: 2.5467, Proto: 2.5616) | ProtoAcc:  21.1% | gnorm: 7.69 | 2.3s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 1.2 phút | NMI: K29=0.542, K59=0.520, K117=0.487
+   🧩 [E-step ep030] K=29   | Entropy/lnK: 0.967 | Cỡ cụm: [40, 501] | Rỗng: 0 | φ: [0.113, 0.262]
+   🧩 [E-step ep030] K=59   | Entropy/lnK: 0.970 | Cỡ cụm: [15, 246] | Rỗng: 0 | φ: [0.076, 0.337]
+   🧩 [E-step ep030] K=117  | Entropy/lnK: 0.973 | Cỡ cụm: [4, 148] | Rỗng: 0 | φ: [0.064, 0.351]
+⚡ [NVIDIA GeForce RTX 2050] Load: 34% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+Epoch [035/060] (proto) | Total: 7.7576 (TC: 3.4715, CC: 2.5078, Proto: 2.5306) | ProtoAcc:  20.7% | gnorm: 7.39 | 2.6s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 1.1 phút | NMI: K29=0.559, K59=0.530, K117=0.499
+   🧩 [E-step ep035] K=29   | Entropy/lnK: 0.964 | Cỡ cụm: [91, 573] | Rỗng: 0 | φ: [0.110, 0.263]
+   🧩 [E-step ep035] K=59   | Entropy/lnK: 0.962 | Cỡ cụm: [21, 310] | Rỗng: 0 | φ: [0.086, 0.319]
+   🧩 [E-step ep035] K=117  | Entropy/lnK: 0.970 | Cỡ cụm: [10, 145] | Rỗng: 0 | φ: [0.068, 0.349]
+⚡ [NVIDIA GeForce RTX 2050] Load: 29% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+Epoch [040/060] (proto) | Total: 7.7359 (TC: 3.4096, CC: 2.4960, Proto: 2.5790) | ProtoAcc:  19.5% | gnorm: 7.39 | 2.6s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 0.9 phút | NMI: K29=0.563, K59=0.545, K117=0.493
+   🧩 [E-step ep040] K=29   | Entropy/lnK: 0.965 | Cỡ cụm: [55, 579] | Rỗng: 0 | φ: [0.116, 0.279]
+   🧩 [E-step ep040] K=59   | Entropy/lnK: 0.955 | Cỡ cụm: [20, 355] | Rỗng: 0 | φ: [0.104, 0.306]
+   🧩 [E-step ep040] K=117  | Entropy/lnK: 0.977 | Cỡ cụm: [6, 136] | Rỗng: 0 | φ: [0.069, 0.357]
+⚡ [NVIDIA GeForce RTX 2050] Load: 29% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 64°C
+Epoch [045/060] (proto) | Total: 7.6769 (TC: 3.3733, CC: 2.4888, Proto: 2.5614) | ProtoAcc:  21.4% | gnorm: 7.40 | 2.4s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 0.6 phút | NMI: K29=0.555, K59=0.527, K117=0.495
+   🧩 [E-step ep045] K=29   | Entropy/lnK: 0.972 | Cỡ cụm: [56, 416] | Rỗng: 0 | φ: [0.119, 0.274]
+   🧩 [E-step ep045] K=59   | Entropy/lnK: 0.969 | Cỡ cụm: [26, 311] | Rỗng: 0 | φ: [0.093, 0.301]
+   🧩 [E-step ep045] K=117  | Entropy/lnK: 0.970 | Cỡ cụm: [10, 160] | Rỗng: 0 | φ: [0.068, 0.337]
+⚡ [NVIDIA GeForce RTX 2050] Load: 37% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 63°C
+Epoch [050/060] (proto) | Total: 7.6662 (TC: 3.3736, CC: 2.5137, Proto: 2.5330) | ProtoAcc:  22.3% | gnorm: 7.51 | 2.1s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 0.3 phút | NMI: K29=0.572, K59=0.527, K117=0.493
+   🧩 [E-step ep050] K=29   | Entropy/lnK: 0.968 | Cỡ cụm: [81, 469] | Rỗng: 0 | φ: [0.104, 0.282]
+   🧩 [E-step ep050] K=59   | Entropy/lnK: 0.964 | Cỡ cụm: [15, 287] | Rỗng: 0 | φ: [0.092, 0.294]
+   🧩 [E-step ep050] K=117  | Entropy/lnK: 0.974 | Cỡ cụm: [3, 149] | Rỗng: 0 | φ: [0.063, 0.356]
+⚡ [NVIDIA GeForce RTX 2050] Load: 31% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 62°C
+Epoch [055/060] (proto) | Total: 7.4160 (TC: 3.2411, CC: 2.4234, Proto: 2.4786) | ProtoAcc:  23.0% | gnorm: 7.24 | 2.2s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 0.2 phút | NMI: K29=0.575, K59=0.524, K117=0.488
+   🧩 [E-step ep055] K=29   | Entropy/lnK: 0.976 | Cỡ cụm: [78, 399] | Rỗng: 0 | φ: [0.106, 0.263]
+   🧩 [E-step ep055] K=59   | Entropy/lnK: 0.977 | Cỡ cụm: [21, 227] | Rỗng: 0 | φ: [0.081, 0.321]
+   🧩 [E-step ep055] K=117  | Entropy/lnK: 0.971 | Cỡ cụm: [3, 171] | Rỗng: 0 | φ: [0.076, 0.362]
+⚡ [NVIDIA GeForce RTX 2050] Load: 32% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 61°C
+Epoch [060/060] (proto) | Total: 7.4600 (TC: 3.2361, CC: 2.4276, Proto: 2.5247) | ProtoAcc:  22.4% | gnorm: 7.30 | 2.2s/epoch (E-step 0.2s, chờ data 0.0s) | ETA 0.0 phút | NMI: K29=0.539, K59=0.525, K117=0.495
+   🧩 [E-step ep060] K=29   | Entropy/lnK: 0.972 | Cỡ cụm: [52, 519] | Rỗng: 0 | φ: [0.118, 0.275]
+   🧩 [E-step ep060] K=59   | Entropy/lnK: 0.969 | Cỡ cụm: [23, 237] | Rỗng: 0 | φ: [0.102, 0.313]
+   🧩 [E-step ep060] K=117  | Entropy/lnK: 0.975 | Cỡ cụm: [7, 144] | Rỗng: 0 | φ: [0.059, 0.339]
+⚡ [NVIDIA GeForce RTX 2050] Load: 33% | VRAM: 576.9/4096.0 MB (14.1%) | Nhiệt độ: 61°C
+📊 Đã lưu lịch sử loss tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/uci_har/bench_v1/history.csv
+📈 Đã lưu biểu đồ phân tích tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/uci_har/bench_v1/loss_curve.png
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 79,808
+🔥 Tham số huấn luyện (Trainable) : 79,808
+💾 Dung lượng trọng số (Size)     : 0.3044 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.359 ms / sample (trên cuda)
+===========================================================================
+
+📊 Đã lưu độ phức tạp tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/uci_har/bench_v1/complexity.json
+
+=====================================================================================
+🎉 HOÀN THÀNH PRETRAIN TS-TCC x PCL
+   📁 Checkpoint (encoder epoch cuối): /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/checkpoints/ssl_pretrain/tstcc/pcl/standard/uci_har/bench_v1/encoder.pt
+   📉 Loss cuối : 7.46005 (TC 3.2361, Proto 2.5247, ProtoAcc 22.4%)
+   📊 Tổng số mẫu: 5,867
+   ⏱️ Tổng thời gian: 00:02:23 (143.2s) | trong đó E-step: 10.2s
+   ⚡ Peak VRAM (PyTorch): 72.0 MB
+=====================================================================================
+
+=====================================================================================
+🎉 HOÀN THÀNH PRETRAIN! Thời gian từng dataset (gồm cả setup): {'uci_har': '00:02:25'}
+=====================================================================================
+[20:04:01] EXIT OK uci_har_pretrain (147.7s)

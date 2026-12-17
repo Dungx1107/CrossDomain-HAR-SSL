@@ -1,0 +1,2085 @@
+
+[20:13:26] START motion_sense_to_uci_har
+$ /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/.venv/bin/python -u scripts/03_cross_domain/run_few_shot.py --method tstcc_pcl --backbone standard --pairs motion_sense:uci_har --pretrain_tag bench_v1 --eval_run bench_v1 --epochs 40 --batch_size 16 --freeze_modes none full --k_shots 10 20 30 50 80 100 --seeds 42 100 2024 7 99
+Log: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/benchmark_logs/tstcc_pcl/bench_v1/standard/motion_sense_to_uci_har.log
+
+======================================================================
+🔄 FEW-SHOT BENCHMARK: [MOTION_SENSE] ➔ [UCI_HAR]
+======================================================================
+
+▶ TIẾN TRÌNH: K010 | MODE: FULL_FINETUNING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.394 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5668 (No Val)
+Epoch [10/40] | Train Loss: 0.9497 (No Val)
+Epoch [20/40] | Train Loss: 0.6825 (No Val)
+Epoch [30/40] | Train Loss: 0.6409 (No Val)
+Epoch [40/40] | Train Loss: 0.5624 (No Val)
+⏱️ Đo thời gian chạy Test: 0.034 giây (0.0141 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  79.17%
+   - Test Precision :  79.22%
+   - Test Recall    :  79.08%
+   - Test Macro F1 :  79.03% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 50   | Acc: 79.17% | F1: 79.03%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.396 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.4572 (No Val)
+Epoch [10/40] | Train Loss: 0.8812 (No Val)
+Epoch [20/40] | Train Loss: 0.6628 (No Val)
+Epoch [30/40] | Train Loss: 0.5691 (No Val)
+Epoch [40/40] | Train Loss: 0.4336 (No Val)
+⏱️ Đo thời gian chạy Test: 0.03 giây (0.0124 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  80.00%
+   - Test Precision :  80.54%
+   - Test Recall    :  80.18%
+   - Test Macro F1 :  80.08% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 50   | Acc: 80.00% | F1: 80.08%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.483 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6360 (No Val)
+Epoch [10/40] | Train Loss: 1.0402 (No Val)
+Epoch [20/40] | Train Loss: 0.7493 (No Val)
+Epoch [30/40] | Train Loss: 0.6815 (No Val)
+Epoch [40/40] | Train Loss: 0.4429 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0268 giây (0.0111 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  74.85%
+   - Test Precision :  75.61%
+   - Test Recall    :  74.84%
+   - Test Macro F1 :  74.36% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 50   | Acc: 74.85% | F1: 74.36%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.416 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6472 (No Val)
+Epoch [10/40] | Train Loss: 1.1322 (No Val)
+Epoch [20/40] | Train Loss: 0.7947 (No Val)
+Epoch [30/40] | Train Loss: 0.7088 (No Val)
+Epoch [40/40] | Train Loss: 0.5694 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0292 giây (0.0121 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  75.39%
+   - Test Precision :  76.50%
+   - Test Recall    :  74.79%
+   - Test Macro F1 :  75.20% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 50   | Acc: 75.39% | F1: 75.20%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.38 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6756 (No Val)
+Epoch [10/40] | Train Loss: 1.0130 (No Val)
+Epoch [20/40] | Train Loss: 0.6578 (No Val)
+Epoch [30/40] | Train Loss: 0.4657 (No Val)
+Epoch [40/40] | Train Loss: 0.4117 (No Val)
+⏱️ Đo thời gian chạy Test: 0.028 giây (0.0116 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  76.64%
+   - Test Precision :  77.24%
+   - Test Recall    :  75.75%
+   - Test Macro F1 :  75.41% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/full_ft/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 50   | Acc: 76.64% | F1: 75.41%
+✅ Đã lưu -> k010 | full_finetuning: F1 Mean = 76.81%
+
+▶ TIẾN TRÌNH: K010 | MODE: LINEAR_PROBING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.382 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6270 (No Val)
+Epoch [10/40] | Train Loss: 1.5794 (No Val)
+Epoch [20/40] | Train Loss: 1.4570 (No Val)
+Epoch [30/40] | Train Loss: 1.4582 (No Val)
+Epoch [40/40] | Train Loss: 1.4538 (No Val)
+⏱️ Đo thời gian chạy Test: 0.027 giây (0.0112 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  54.73%
+   - Test Precision :  57.51%
+   - Test Recall    :  55.46%
+   - Test Macro F1 :  51.94% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 50   | Acc: 54.73% | F1: 51.94%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.368 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6031 (No Val)
+Epoch [10/40] | Train Loss: 1.4941 (No Val)
+Epoch [20/40] | Train Loss: 1.2966 (No Val)
+Epoch [30/40] | Train Loss: 1.3922 (No Val)
+Epoch [40/40] | Train Loss: 1.3144 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0268 giây (0.0111 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  52.86%
+   - Test Precision :  58.93%
+   - Test Recall    :  51.44%
+   - Test Macro F1 :  48.04% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 50   | Acc: 52.86% | F1: 48.04%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.366 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6508 (No Val)
+Epoch [10/40] | Train Loss: 1.5302 (No Val)
+Epoch [20/40] | Train Loss: 1.4119 (No Val)
+Epoch [30/40] | Train Loss: 1.4025 (No Val)
+Epoch [40/40] | Train Loss: 1.3860 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0277 giây (0.0115 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  41.33%
+   - Test Precision :  44.08%
+   - Test Recall    :  40.61%
+   - Test Macro F1 :  39.52% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 50   | Acc: 41.33% | F1: 39.52%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.372 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.7690 (No Val)
+Epoch [10/40] | Train Loss: 1.5489 (No Val)
+Epoch [20/40] | Train Loss: 1.4810 (No Val)
+Epoch [30/40] | Train Loss: 1.4445 (No Val)
+Epoch [40/40] | Train Loss: 1.3541 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0307 giây (0.0128 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  42.95%
+   - Test Precision :  38.74%
+   - Test Recall    :  44.57%
+   - Test Macro F1 :  38.37% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 50   | Acc: 42.95% | F1: 38.37%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.378 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6334 (No Val)
+Epoch [10/40] | Train Loss: 1.5712 (No Val)
+Epoch [20/40] | Train Loss: 1.4775 (No Val)
+Epoch [30/40] | Train Loss: 1.3299 (No Val)
+Epoch [40/40] | Train Loss: 1.4615 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0275 giây (0.0114 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  54.65%
+   - Test Precision :  56.70%
+   - Test Recall    :  53.95%
+   - Test Macro F1 :  54.26% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k010/linear_probe/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 50   | Acc: 54.65% | F1: 54.26%
+✅ Đã lưu -> k010 | linear_probing: F1 Mean = 46.43%
+
+▶ TIẾN TRÌNH: K020 | MODE: FULL_FINETUNING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.388 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5308 (No Val)
+Epoch [10/40] | Train Loss: 0.6790 (No Val)
+Epoch [20/40] | Train Loss: 0.3697 (No Val)
+Epoch [30/40] | Train Loss: 0.2831 (No Val)
+Epoch [40/40] | Train Loss: 0.2228 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0267 giây (0.0111 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  87.34%
+   - Test Precision :  87.28%
+   - Test Recall    :  87.55%
+   - Test Macro F1 :  87.38% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 100  | Acc: 87.34% | F1: 87.38%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.406 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.4254 (No Val)
+Epoch [10/40] | Train Loss: 0.6032 (No Val)
+Epoch [20/40] | Train Loss: 0.4536 (No Val)
+Epoch [30/40] | Train Loss: 0.2446 (No Val)
+Epoch [40/40] | Train Loss: 0.2101 (No Val)
+⏱️ Đo thời gian chạy Test: 0.027 giây (0.0112 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  85.10%
+   - Test Precision :  85.42%
+   - Test Recall    :  85.37%
+   - Test Macro F1 :  85.32% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 100  | Acc: 85.10% | F1: 85.32%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.4 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6368 (No Val)
+Epoch [10/40] | Train Loss: 0.8071 (No Val)
+Epoch [20/40] | Train Loss: 0.3904 (No Val)
+Epoch [30/40] | Train Loss: 0.3935 (No Val)
+Epoch [40/40] | Train Loss: 0.2138 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0279 giây (0.0116 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  85.39%
+   - Test Precision :  85.65%
+   - Test Recall    :  85.38%
+   - Test Macro F1 :  85.30% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 100  | Acc: 85.39% | F1: 85.30%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.474 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5375 (No Val)
+Epoch [10/40] | Train Loss: 0.6473 (No Val)
+Epoch [20/40] | Train Loss: 0.3891 (No Val)
+Epoch [30/40] | Train Loss: 0.1987 (No Val)
+Epoch [40/40] | Train Loss: 0.3269 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0269 giây (0.0111 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  80.12%
+   - Test Precision :  82.17%
+   - Test Recall    :  79.96%
+   - Test Macro F1 :  80.01% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 100  | Acc: 80.12% | F1: 80.01%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.411 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5747 (No Val)
+Epoch [10/40] | Train Loss: 0.6596 (No Val)
+Epoch [20/40] | Train Loss: 0.3762 (No Val)
+Epoch [30/40] | Train Loss: 0.2322 (No Val)
+Epoch [40/40] | Train Loss: 0.2428 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0272 giây (0.0113 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  87.10%
+   - Test Precision :  87.55%
+   - Test Recall    :  86.67%
+   - Test Macro F1 :  86.66% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/full_ft/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 100  | Acc: 87.10% | F1: 86.66%
+✅ Đã lưu -> k020 | full_finetuning: F1 Mean = 84.93%
+
+▶ TIẾN TRÌNH: K020 | MODE: LINEAR_PROBING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.374 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6408 (No Val)
+Epoch [10/40] | Train Loss: 1.4771 (No Val)
+Epoch [20/40] | Train Loss: 1.3741 (No Val)
+Epoch [30/40] | Train Loss: 1.2993 (No Val)
+Epoch [40/40] | Train Loss: 1.2279 (No Val)
+⏱️ Đo thời gian chạy Test: 0.027 giây (0.0112 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  59.34%
+   - Test Precision :  60.54%
+   - Test Recall    :  59.09%
+   - Test Macro F1 :  58.90% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 100  | Acc: 59.34% | F1: 58.90%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.376 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6031 (No Val)
+Epoch [10/40] | Train Loss: 1.3817 (No Val)
+Epoch [20/40] | Train Loss: 1.3106 (No Val)
+Epoch [30/40] | Train Loss: 1.1894 (No Val)
+Epoch [40/40] | Train Loss: 1.1831 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0276 giây (0.0115 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  49.63%
+   - Test Precision :  54.95%
+   - Test Recall    :  49.54%
+   - Test Macro F1 :  49.96% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 100  | Acc: 49.63% | F1: 49.96%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.369 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6589 (No Val)
+Epoch [10/40] | Train Loss: 1.4313 (No Val)
+Epoch [20/40] | Train Loss: 1.3244 (No Val)
+Epoch [30/40] | Train Loss: 1.2488 (No Val)
+Epoch [40/40] | Train Loss: 1.1875 (No Val)
+⏱️ Đo thời gian chạy Test: 0.028 giây (0.0116 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  54.02%
+   - Test Precision :  53.52%
+   - Test Recall    :  53.92%
+   - Test Macro F1 :  52.07% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 100  | Acc: 54.02% | F1: 52.07%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.376 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6554 (No Val)
+Epoch [10/40] | Train Loss: 1.4262 (No Val)
+Epoch [20/40] | Train Loss: 1.3378 (No Val)
+Epoch [30/40] | Train Loss: 1.2254 (No Val)
+Epoch [40/40] | Train Loss: 1.1455 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0268 giây (0.0111 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  59.05%
+   - Test Precision :  60.01%
+   - Test Recall    :  58.62%
+   - Test Macro F1 :  58.42% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 100  | Acc: 59.05% | F1: 58.42%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.378 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6026 (No Val)
+Epoch [10/40] | Train Loss: 1.4687 (No Val)
+Epoch [20/40] | Train Loss: 1.3529 (No Val)
+Epoch [30/40] | Train Loss: 1.3120 (No Val)
+Epoch [40/40] | Train Loss: 1.2235 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0262 giây (0.0109 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  51.95%
+   - Test Precision :  56.80%
+   - Test Recall    :  51.94%
+   - Test Macro F1 :  49.55% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k020/linear_probe/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 100  | Acc: 51.95% | F1: 49.55%
+✅ Đã lưu -> k020 | linear_probing: F1 Mean = 53.78%
+
+▶ TIẾN TRÌNH: K030 | MODE: FULL_FINETUNING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.371 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.4455 (No Val)
+Epoch [10/40] | Train Loss: 0.5672 (No Val)
+Epoch [20/40] | Train Loss: 0.2664 (No Val)
+Epoch [30/40] | Train Loss: 0.1526 (No Val)
+Epoch [40/40] | Train Loss: 0.1027 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0267 giây (0.0111 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  89.34%
+   - Test Precision :  89.51%
+   - Test Recall    :  89.80%
+   - Test Macro F1 :  89.56% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 150  | Acc: 89.34% | F1: 89.56%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.381 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.3850 (No Val)
+Epoch [10/40] | Train Loss: 0.4781 (No Val)
+Epoch [20/40] | Train Loss: 0.2725 (No Val)
+Epoch [30/40] | Train Loss: 0.1768 (No Val)
+Epoch [40/40] | Train Loss: 0.1294 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0283 giây (0.0117 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  88.80%
+   - Test Precision :  89.04%
+   - Test Recall    :  89.17%
+   - Test Macro F1 :  89.06% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 150  | Acc: 88.80% | F1: 89.06%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.575 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5665 (No Val)
+Epoch [10/40] | Train Loss: 0.5686 (No Val)
+Epoch [20/40] | Train Loss: 0.3079 (No Val)
+Epoch [30/40] | Train Loss: 0.2029 (No Val)
+Epoch [40/40] | Train Loss: 0.2280 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0275 giây (0.0114 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  86.31%
+   - Test Precision :  87.15%
+   - Test Recall    :  86.30%
+   - Test Macro F1 :  86.30% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 150  | Acc: 86.31% | F1: 86.30%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.426 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.4710 (No Val)
+Epoch [10/40] | Train Loss: 0.5767 (No Val)
+Epoch [20/40] | Train Loss: 0.2313 (No Val)
+Epoch [30/40] | Train Loss: 0.2084 (No Val)
+Epoch [40/40] | Train Loss: 0.2132 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0268 giây (0.0111 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  87.76%
+   - Test Precision :  88.35%
+   - Test Recall    :  87.86%
+   - Test Macro F1 :  87.80% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 150  | Acc: 87.76% | F1: 87.80%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.381 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5427 (No Val)
+Epoch [10/40] | Train Loss: 0.5127 (No Val)
+Epoch [20/40] | Train Loss: 0.2269 (No Val)
+Epoch [30/40] | Train Loss: 0.1758 (No Val)
+Epoch [40/40] | Train Loss: 0.1241 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0326 giây (0.0135 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  90.25%
+   - Test Precision :  90.30%
+   - Test Recall    :  90.39%
+   - Test Macro F1 :  90.31% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/full_ft/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 150  | Acc: 90.25% | F1: 90.31%
+✅ Đã lưu -> k030 | full_finetuning: F1 Mean = 88.61%
+
+▶ TIẾN TRÌNH: K030 | MODE: LINEAR_PROBING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.389 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6194 (No Val)
+Epoch [10/40] | Train Loss: 1.3928 (No Val)
+Epoch [20/40] | Train Loss: 1.2809 (No Val)
+Epoch [30/40] | Train Loss: 1.2245 (No Val)
+Epoch [40/40] | Train Loss: 1.1645 (No Val)
+⏱️ Đo thời gian chạy Test: 0.027 giây (0.0112 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  61.29%
+   - Test Precision :  61.88%
+   - Test Recall    :  60.61%
+   - Test Macro F1 :  60.53% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 150  | Acc: 61.29% | F1: 60.53%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.406 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6019 (No Val)
+Epoch [10/40] | Train Loss: 1.3832 (No Val)
+Epoch [20/40] | Train Loss: 1.2814 (No Val)
+Epoch [30/40] | Train Loss: 1.1932 (No Val)
+Epoch [40/40] | Train Loss: 1.1478 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0318 giây (0.0132 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  58.92%
+   - Test Precision :  60.40%
+   - Test Recall    :  58.28%
+   - Test Macro F1 :  57.86% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 150  | Acc: 58.92% | F1: 57.86%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.456 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6240 (No Val)
+Epoch [10/40] | Train Loss: 1.3830 (No Val)
+Epoch [20/40] | Train Loss: 1.2657 (No Val)
+Epoch [30/40] | Train Loss: 1.1803 (No Val)
+Epoch [40/40] | Train Loss: 1.1194 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0273 giây (0.0113 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  57.18%
+   - Test Precision :  58.56%
+   - Test Recall    :  56.84%
+   - Test Macro F1 :  56.01% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 150  | Acc: 57.18% | F1: 56.01%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.367 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6427 (No Val)
+Epoch [10/40] | Train Loss: 1.3897 (No Val)
+Epoch [20/40] | Train Loss: 1.2502 (No Val)
+Epoch [30/40] | Train Loss: 1.1965 (No Val)
+Epoch [40/40] | Train Loss: 1.1434 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0287 giây (0.0119 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  57.84%
+   - Test Precision :  57.93%
+   - Test Recall    :  57.55%
+   - Test Macro F1 :  55.90% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 150  | Acc: 57.84% | F1: 55.90%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.367 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6244 (No Val)
+Epoch [10/40] | Train Loss: 1.4229 (No Val)
+Epoch [20/40] | Train Loss: 1.2850 (No Val)
+Epoch [30/40] | Train Loss: 1.2218 (No Val)
+Epoch [40/40] | Train Loss: 1.1917 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0325 giây (0.0135 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  59.25%
+   - Test Precision :  59.01%
+   - Test Recall    :  59.36%
+   - Test Macro F1 :  58.96% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k030/linear_probe/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 150  | Acc: 59.25% | F1: 58.96%
+✅ Đã lưu -> k030 | linear_probing: F1 Mean = 57.85%
+
+▶ TIẾN TRÌNH: K050 | MODE: FULL_FINETUNING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.39 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.3787 (No Val)
+Epoch [10/40] | Train Loss: 0.3888 (No Val)
+Epoch [20/40] | Train Loss: 0.1851 (No Val)
+Epoch [30/40] | Train Loss: 0.1192 (No Val)
+Epoch [40/40] | Train Loss: 0.1159 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0265 giây (0.011 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  90.75%
+   - Test Precision :  90.82%
+   - Test Recall    :  91.12%
+   - Test Macro F1 :  90.90% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 250  | Acc: 90.75% | F1: 90.90%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.366 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.3299 (No Val)
+Epoch [10/40] | Train Loss: 0.3502 (No Val)
+Epoch [20/40] | Train Loss: 0.2091 (No Val)
+Epoch [30/40] | Train Loss: 0.2044 (No Val)
+Epoch [40/40] | Train Loss: 0.1338 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0266 giây (0.011 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  91.99%
+   - Test Precision :  92.05%
+   - Test Recall    :  92.26%
+   - Test Macro F1 :  92.13% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 250  | Acc: 91.99% | F1: 92.13%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.377 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.4606 (No Val)
+Epoch [10/40] | Train Loss: 0.3280 (No Val)
+Epoch [20/40] | Train Loss: 0.1980 (No Val)
+Epoch [30/40] | Train Loss: 0.1392 (No Val)
+Epoch [40/40] | Train Loss: 0.1370 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0269 giây (0.0112 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  89.83%
+   - Test Precision :  90.08%
+   - Test Recall    :  90.20%
+   - Test Macro F1 :  90.02% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 250  | Acc: 89.83% | F1: 90.02%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.373 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.3756 (No Val)
+Epoch [10/40] | Train Loss: 0.3517 (No Val)
+Epoch [20/40] | Train Loss: 0.1851 (No Val)
+Epoch [30/40] | Train Loss: 0.1862 (No Val)
+Epoch [40/40] | Train Loss: 0.1391 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0266 giây (0.011 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  90.54%
+   - Test Precision :  90.57%
+   - Test Recall    :  90.75%
+   - Test Macro F1 :  90.55% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 250  | Acc: 90.54% | F1: 90.55%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.373 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.4645 (No Val)
+Epoch [10/40] | Train Loss: 0.3497 (No Val)
+Epoch [20/40] | Train Loss: 0.2354 (No Val)
+Epoch [30/40] | Train Loss: 0.2161 (No Val)
+Epoch [40/40] | Train Loss: 0.1515 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0313 giây (0.013 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  89.34%
+   - Test Precision :  89.45%
+   - Test Recall    :  89.63%
+   - Test Macro F1 :  89.48% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/full_ft/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 250  | Acc: 89.34% | F1: 89.48%
+✅ Đã lưu -> k050 | full_finetuning: F1 Mean = 90.62%
+
+▶ TIẾN TRÌNH: K050 | MODE: LINEAR_PROBING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.38 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6046 (No Val)
+Epoch [10/40] | Train Loss: 1.3272 (No Val)
+Epoch [20/40] | Train Loss: 1.1972 (No Val)
+Epoch [30/40] | Train Loss: 1.1192 (No Val)
+Epoch [40/40] | Train Loss: 1.0633 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0273 giây (0.0113 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  59.75%
+   - Test Precision :  61.54%
+   - Test Recall    :  59.08%
+   - Test Macro F1 :  58.94% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 250  | Acc: 59.75% | F1: 58.94%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.379 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5835 (No Val)
+Epoch [10/40] | Train Loss: 1.3214 (No Val)
+Epoch [20/40] | Train Loss: 1.1978 (No Val)
+Epoch [30/40] | Train Loss: 1.1375 (No Val)
+Epoch [40/40] | Train Loss: 1.0979 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0304 giây (0.0126 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  57.22%
+   - Test Precision :  56.62%
+   - Test Recall    :  57.07%
+   - Test Macro F1 :  54.72% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 250  | Acc: 57.22% | F1: 54.72%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.384 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6126 (No Val)
+Epoch [10/40] | Train Loss: 1.2832 (No Val)
+Epoch [20/40] | Train Loss: 1.1616 (No Val)
+Epoch [30/40] | Train Loss: 1.0859 (No Val)
+Epoch [40/40] | Train Loss: 1.0272 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0272 giây (0.0113 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  60.00%
+   - Test Precision :  62.23%
+   - Test Recall    :  59.28%
+   - Test Macro F1 :  59.22% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 250  | Acc: 60.00% | F1: 59.22%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.393 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6287 (No Val)
+Epoch [10/40] | Train Loss: 1.3255 (No Val)
+Epoch [20/40] | Train Loss: 1.2072 (No Val)
+Epoch [30/40] | Train Loss: 1.1317 (No Val)
+Epoch [40/40] | Train Loss: 1.0811 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0295 giây (0.0122 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  62.53%
+   - Test Precision :  62.05%
+   - Test Recall    :  62.29%
+   - Test Macro F1 :  61.97% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 250  | Acc: 62.53% | F1: 61.97%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.378 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5974 (No Val)
+Epoch [10/40] | Train Loss: 1.3290 (No Val)
+Epoch [20/40] | Train Loss: 1.2089 (No Val)
+Epoch [30/40] | Train Loss: 1.1238 (No Val)
+Epoch [40/40] | Train Loss: 1.0651 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0271 giây (0.0112 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  59.88%
+   - Test Precision :  61.37%
+   - Test Recall    :  59.16%
+   - Test Macro F1 :  59.29% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k050/linear_probe/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 250  | Acc: 59.88% | F1: 59.29%
+✅ Đã lưu -> k050 | linear_probing: F1 Mean = 58.83%
+
+▶ TIẾN TRÌNH: K080 | MODE: FULL_FINETUNING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.386 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.3241 (No Val)
+Epoch [10/40] | Train Loss: 0.2790 (No Val)
+Epoch [20/40] | Train Loss: 0.1725 (No Val)
+Epoch [30/40] | Train Loss: 0.1268 (No Val)
+Epoch [40/40] | Train Loss: 0.1260 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0322 giây (0.0134 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  91.87%
+   - Test Precision :  91.97%
+   - Test Recall    :  92.25%
+   - Test Macro F1 :  92.02% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 400  | Acc: 91.87% | F1: 92.02%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.374 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.2679 (No Val)
+Epoch [10/40] | Train Loss: 0.2086 (No Val)
+Epoch [20/40] | Train Loss: 0.1253 (No Val)
+Epoch [30/40] | Train Loss: 0.1163 (No Val)
+Epoch [40/40] | Train Loss: 0.1019 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0264 giây (0.0109 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  91.99%
+   - Test Precision :  92.07%
+   - Test Recall    :  92.32%
+   - Test Macro F1 :  92.12% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 400  | Acc: 91.99% | F1: 92.12%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.387 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.3666 (No Val)
+Epoch [10/40] | Train Loss: 0.2582 (No Val)
+Epoch [20/40] | Train Loss: 0.1797 (No Val)
+Epoch [30/40] | Train Loss: 0.1208 (No Val)
+Epoch [40/40] | Train Loss: 0.1307 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0264 giây (0.0109 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  92.16%
+   - Test Precision :  92.27%
+   - Test Recall    :  92.45%
+   - Test Macro F1 :  92.30% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 400  | Acc: 92.16% | F1: 92.30%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.368 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.2760 (No Val)
+Epoch [10/40] | Train Loss: 0.2049 (No Val)
+Epoch [20/40] | Train Loss: 0.1530 (No Val)
+Epoch [30/40] | Train Loss: 0.1292 (No Val)
+Epoch [40/40] | Train Loss: 0.1053 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0259 giây (0.0107 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  91.37%
+   - Test Precision :  91.40%
+   - Test Recall    :  91.60%
+   - Test Macro F1 :  91.39% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 400  | Acc: 91.37% | F1: 91.39%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.366 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.3339 (No Val)
+Epoch [10/40] | Train Loss: 0.2765 (No Val)
+Epoch [20/40] | Train Loss: 0.1739 (No Val)
+Epoch [30/40] | Train Loss: 0.1494 (No Val)
+Epoch [40/40] | Train Loss: 0.1200 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0294 giây (0.0122 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  92.20%
+   - Test Precision :  92.38%
+   - Test Recall    :  92.45%
+   - Test Macro F1 :  92.33% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/full_ft/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 400  | Acc: 92.20% | F1: 92.33%
+✅ Đã lưu -> k080 | full_finetuning: F1 Mean = 92.03%
+
+▶ TIẾN TRÌNH: K080 | MODE: LINEAR_PROBING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.409 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6009 (No Val)
+Epoch [10/40] | Train Loss: 1.2687 (No Val)
+Epoch [20/40] | Train Loss: 1.1470 (No Val)
+Epoch [30/40] | Train Loss: 1.0648 (No Val)
+Epoch [40/40] | Train Loss: 1.0111 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0302 giây (0.0125 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  61.37%
+   - Test Precision :  63.13%
+   - Test Recall    :  60.79%
+   - Test Macro F1 :  60.65% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 400  | Acc: 61.37% | F1: 60.65%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.403 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5736 (No Val)
+Epoch [10/40] | Train Loss: 1.2583 (No Val)
+Epoch [20/40] | Train Loss: 1.1436 (No Val)
+Epoch [30/40] | Train Loss: 1.0590 (No Val)
+Epoch [40/40] | Train Loss: 1.0080 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0316 giây (0.0131 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  59.59%
+   - Test Precision :  59.40%
+   - Test Recall    :  59.30%
+   - Test Macro F1 :  58.13% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 400  | Acc: 59.59% | F1: 58.13%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.41 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5956 (No Val)
+Epoch [10/40] | Train Loss: 1.2270 (No Val)
+Epoch [20/40] | Train Loss: 1.1042 (No Val)
+Epoch [30/40] | Train Loss: 1.0286 (No Val)
+Epoch [40/40] | Train Loss: 0.9794 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0303 giây (0.0126 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  61.70%
+   - Test Precision :  62.52%
+   - Test Recall    :  61.18%
+   - Test Macro F1 :  60.96% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 400  | Acc: 61.70% | F1: 60.96%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.422 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.6032 (No Val)
+Epoch [10/40] | Train Loss: 1.2524 (No Val)
+Epoch [20/40] | Train Loss: 1.1361 (No Val)
+Epoch [30/40] | Train Loss: 1.0551 (No Val)
+Epoch [40/40] | Train Loss: 0.9867 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0321 giây (0.0133 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  62.12%
+   - Test Precision :  61.53%
+   - Test Recall    :  61.66%
+   - Test Macro F1 :  61.43% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 400  | Acc: 62.12% | F1: 61.43%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.405 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5835 (No Val)
+Epoch [10/40] | Train Loss: 1.2626 (No Val)
+Epoch [20/40] | Train Loss: 1.1318 (No Val)
+Epoch [30/40] | Train Loss: 1.0553 (No Val)
+Epoch [40/40] | Train Loss: 0.9923 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0304 giây (0.0126 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  64.36%
+   - Test Precision :  65.18%
+   - Test Recall    :  63.50%
+   - Test Macro F1 :  63.57% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k080/linear_probe/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 400  | Acc: 64.36% | F1: 63.57%
+✅ Đã lưu -> k080 | linear_probing: F1 Mean = 60.95%
+
+▶ TIẾN TRÌNH: K100 | MODE: FULL_FINETUNING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.519 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.2367 (No Val)
+Epoch [10/40] | Train Loss: 0.2645 (No Val)
+Epoch [20/40] | Train Loss: 0.1806 (No Val)
+Epoch [30/40] | Train Loss: 0.1183 (No Val)
+Epoch [40/40] | Train Loss: 0.1119 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0289 giây (0.012 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  92.12%
+   - Test Precision :  92.25%
+   - Test Recall    :  92.52%
+   - Test Macro F1 :  92.32% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 500  | Acc: 92.12% | F1: 92.32%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.417 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.1659 (No Val)
+Epoch [10/40] | Train Loss: 0.1862 (No Val)
+Epoch [20/40] | Train Loss: 0.1288 (No Val)
+Epoch [30/40] | Train Loss: 0.1159 (No Val)
+Epoch [40/40] | Train Loss: 0.1298 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0296 giây (0.0123 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  91.20%
+   - Test Precision :  91.34%
+   - Test Recall    :  91.54%
+   - Test Macro F1 :  91.33% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 500  | Acc: 91.20% | F1: 91.33%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.425 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.2734 (No Val)
+Epoch [10/40] | Train Loss: 0.2112 (No Val)
+Epoch [20/40] | Train Loss: 0.1394 (No Val)
+Epoch [30/40] | Train Loss: 0.1310 (No Val)
+Epoch [40/40] | Train Loss: 0.1742 (No Val)
+⏱️ Đo thời gian chạy Test: 0.03 giây (0.0124 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  93.78%
+   - Test Precision :  93.97%
+   - Test Recall    :  94.04%
+   - Test Macro F1 :  93.98% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 500  | Acc: 93.78% | F1: 93.98%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.398 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.2231 (No Val)
+Epoch [10/40] | Train Loss: 0.2003 (No Val)
+Epoch [20/40] | Train Loss: 0.1510 (No Val)
+Epoch [30/40] | Train Loss: 0.1036 (No Val)
+Epoch [40/40] | Train Loss: 0.1121 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0302 giây (0.0126 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  91.45%
+   - Test Precision :  91.44%
+   - Test Recall    :  91.78%
+   - Test Macro F1 :  91.52% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 500  | Acc: 91.45% | F1: 91.52%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: FULL FINE-TUNING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔓 Trạng thái Backbone: MỞ KHÓA (Layer-wise LR: Backbone=1.0e-04, Head=1.0e-03)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 80,453
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.394 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.2805 (No Val)
+Epoch [10/40] | Train Loss: 0.2182 (No Val)
+Epoch [20/40] | Train Loss: 0.1559 (No Val)
+Epoch [30/40] | Train Loss: 0.1534 (No Val)
+Epoch [40/40] | Train Loss: 0.1373 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0283 giây (0.0118 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (FULL FINE-TUNING):
+   - Test Accuracy :  91.83%
+   - Test Precision :  91.94%
+   - Test Recall    :  92.21%
+   - Test Macro F1 :  92.02% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/full_ft/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 500  | Acc: 91.83% | F1: 92.02%
+✅ Đã lưu -> k100 | full_finetuning: F1 Mean = 92.24%
+
+▶ TIẾN TRÌNH: K100 | MODE: LINEAR_PROBING
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.411 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5870 (No Val)
+Epoch [10/40] | Train Loss: 1.2124 (No Val)
+Epoch [20/40] | Train Loss: 1.0989 (No Val)
+Epoch [30/40] | Train Loss: 1.0256 (No Val)
+Epoch [40/40] | Train Loss: 0.9717 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0479 giây (0.0199 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  63.49%
+   - Test Precision :  66.60%
+   - Test Recall    :  63.02%
+   - Test Macro F1 :  62.72% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/42/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/42/model_last_metadata.json
+   [Seed 42  ] Mẫu Train: 500  | Acc: 63.49% | F1: 62.72%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.401 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5578 (No Val)
+Epoch [10/40] | Train Loss: 1.2300 (No Val)
+Epoch [20/40] | Train Loss: 1.1057 (No Val)
+Epoch [30/40] | Train Loss: 1.0413 (No Val)
+Epoch [40/40] | Train Loss: 0.9862 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0286 giây (0.0119 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  63.44%
+   - Test Precision :  64.77%
+   - Test Recall    :  62.99%
+   - Test Macro F1 :  62.87% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/100/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/100/model_last_metadata.json
+   [Seed 100 ] Mẫu Train: 500  | Acc: 63.44% | F1: 62.87%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.404 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5800 (No Val)
+Epoch [10/40] | Train Loss: 1.1858 (No Val)
+Epoch [20/40] | Train Loss: 1.0601 (No Val)
+Epoch [30/40] | Train Loss: 0.9995 (No Val)
+Epoch [40/40] | Train Loss: 0.9390 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0387 giây (0.0161 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  63.86%
+   - Test Precision :  66.55%
+   - Test Recall    :  63.03%
+   - Test Macro F1 :  63.22% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/2024/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/2024/model_last_metadata.json
+   [Seed 2024] Mẫu Train: 500  | Acc: 63.86% | F1: 63.22%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.422 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5923 (No Val)
+Epoch [10/40] | Train Loss: 1.2066 (No Val)
+Epoch [20/40] | Train Loss: 1.0862 (No Val)
+Epoch [30/40] | Train Loss: 1.0063 (No Val)
+Epoch [40/40] | Train Loss: 0.9511 (No Val)
+⏱️ Đo thời gian chạy Test: 0.0303 giây (0.0126 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  62.41%
+   - Test Precision :  62.73%
+   - Test Recall    :  62.18%
+   - Test Macro F1 :  61.38% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/7/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/7/model_last_metadata.json
+   [Seed 7   ] Mẫu Train: 500  | Acc: 62.41% | F1: 61.38%
+================================================================================
+🚀 THIẾT LẬP THỰC NGHIỆM: LINEAR PROBING
+📦 Checkpoint SSL nguồn: encoder.pt
+🎯 Số lớp đích (Target Classes): 5 | Kênh vào (Channels): 6
+🔒 Trạng thái Backbone: ĐÃ ĐÓNG BĂNG (Chỉ cập nhật Classifier Head)
+
+===========================================================================
+             BÁO CÁO ĐỘ PHỨC TẠP TÍNH TOÁN & HIỆU NĂNG MÔ HÌNH             
+===========================================================================
+📦 Kích thước đầu vào (1 sample) : [1, 6, 128]
+⚙️ Tổng số tham số (Params)      : 80,453
+🔥 Tham số huấn luyện (Trainable) : 645
+💾 Dung lượng trọng số (Size)     : 0.3069 MB
+⚡ Khối lượng tính toán (MACs)   : 2.45M
+🚀 Khối lượng tính toán (FLOPs)  : 4.91M
+⏱️ Độ trễ suy luận (Latency)     : 0.415 ms / sample (trên cuda)
+===========================================================================
+
+Epoch [01/40] | Train Loss: 1.5712 (No Val)
+Epoch [10/40] | Train Loss: 1.2236 (No Val)
+Epoch [20/40] | Train Loss: 1.0888 (No Val)
+Epoch [30/40] | Train Loss: 1.0328 (No Val)
+Epoch [40/40] | Train Loss: 0.9711 (No Val)
+⏱️ Đo thời gian chạy Test: 0.03 giây (0.0124 ms/mẫu)
+--------------------------------------------------------------------------------
+🎯 KẾT QUẢ ĐÁNH GIÁ TẬP TEST (LINEAR PROBING):
+   - Test Accuracy :  64.98%
+   - Test Precision :  65.81%
+   - Test Recall    :  64.28%
+   - Test Macro F1 :  64.28% (Chỉ số nghiên cứu chính)
+--------------------------------------------------------------------------------
+💾 Đã lưu Checkpoint mô hình tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/99/model_last.pt (327.2 KB)
+📄 Đã lưu Metadata (báo cáo) tại: /home/dungx/Workspace/AI_ML_Projects/Human_Activity_Recognition/CrossDomain-HAR-SSL/outputs_evaluation/cross_k_shot/motion_sense_to_uci_har/tstcc/pcl/standard/bench_v1/k100/linear_probe/seeds/99/model_last_metadata.json
+   [Seed 99  ] Mẫu Train: 500  | Acc: 64.98% | F1: 64.28%
+✅ Đã lưu -> k100 | linear_probing: F1 Mean = 62.9%
+[20:14:49] EXIT OK motion_sense_to_uci_har (83.1s)

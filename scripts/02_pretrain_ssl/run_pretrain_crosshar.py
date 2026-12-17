@@ -24,7 +24,7 @@ from utils.data_io import data_sha256
 from utils.reproducibility import seed_everything, dataloader_seed_kwargs
 from config.datasets.registry import DATASETS
 from config.datasets.base_dataset_config import BaseDatasetConfig
-from config.methods.crosshar_config import CrossHARConfig
+from config.methods.crosshar_config import CROSSHAR_BACKBONES, DEFAULT_BACKBONES, CrossHARConfig
 from datasets.crosshar_dataset import Physical3DAugmentation, CrossHARPretrainDataset
 from engines.pretrain_ssl.crosshar.crosshar_sequential_trainer import train_crosshar_sequential
 from engines.pretrain_ssl.crosshar.crosshar_reporting import format_duration
@@ -33,7 +33,7 @@ from engines.pretrain_ssl.crosshar.crosshar_reporting import format_duration
 parser = argparse.ArgumentParser(description="CrossHAR Hierarchical Pretrain Runner")
 parser.add_argument("--datasets", nargs="+", default=["motion_sense"],
                     help="Key trong config/datasets/registry.py (vd motion_sense uci_har hhar_phone hhar_watch)")
-parser.add_argument("--backbone", type=str, default="cnn_transformer", choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm"])  # <-- Thêm 3 backbone
+parser.add_argument("--backbone", default=DEFAULT_BACKBONES[0], choices=CROSSHAR_BACKBONES)
 parser.add_argument("--epochs", type=int, default=CrossHARConfig.EPOCHS)
 parser.add_argument("--warmup_msm_epochs", type=int, default=CrossHARConfig.WARMUP_MSM_EPOCHS)
 parser.add_argument("--batch_size", type=int, default=CrossHARConfig.BATCH_SIZE)

@@ -105,7 +105,7 @@ def train_and_eval_finetune(
         classifier: Optional[nn.Module] = None,
         num_classes: int = 5,
         in_channels: int = 6,
-        feature_dim: int = 128,
+        feature_dim: Optional[int] = None,
         seq_len: int = 128,
         epochs: int = 40,
         backbone_lr: float = 1e-4,

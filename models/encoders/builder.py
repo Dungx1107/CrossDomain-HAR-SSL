@@ -4,6 +4,7 @@ FACTORY BUILDER KHỞI TẠO ENCODER/BACKBONE CHO TS-TCC
 import torch
 import torch.nn as nn
 from models.encoders.cnn_transformer import CNNTransformerEncoder
+from models.encoders.crosshar_original import CrossHAROriginalEncoder
 from models.encoders.vit_1d import ViT1DEncoder
 from models.encoders.cnn1d import StandardSensorEncoder1D
 from models.encoders.tstcc_encoder import TSTCCEncoder
@@ -17,7 +18,7 @@ def build_encoder(
         in_channels: int = 6) -> nn.Module:
     """
     Args:
-        backbone_type: 'standard' | 'tstcc' | 'vit_1d' | 'cnn_transformer' | 'cnn_lstm' | 'cnn_lstm_il' | 'tstcc_lstm'
+        backbone_type: 'standard' | 'tstcc' | 'vit_1d' | 'cnn_transformer' | 'cnn_lstm' | 'cnn_lstm_il' | 'tstcc_lstm' | 'crosshar_original'
         in_channels: Số kênh cảm biến (mặc định là 6)
     """
     if backbone_type == "standard":
@@ -25,6 +26,8 @@ def build_encoder(
             in_channels=in_channels,
             feature_dim=128
         )
+    elif backbone_type == "crosshar_original":
+        return CrossHAROriginalEncoder(in_channels=in_channels)
     elif backbone_type == "cnn_transformer":
         return CNNTransformerEncoder(
             in_channels=in_channels,
@@ -81,7 +84,7 @@ def build_encoder(
     else:
         raise ValueError(
             f"❌ Không hỗ trợ backbone_type='{backbone_type}'. "
-            f"Lựa chọn hợp lệ: ['standard', 'tstcc', 'cnn_transformer', 'vit_1d', 'cnn_lstm', 'cnn_lstm_il', 'tstcc_lstm']"
+            f"Lựa chọn hợp lệ: ['standard', 'tstcc', 'cnn_transformer', 'vit_1d', 'cnn_lstm', 'cnn_lstm_il', 'tstcc_lstm', 'crosshar_original']"
         )
 
 if __name__ =="__main__":
