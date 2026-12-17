@@ -1,4 +1,4 @@
-"""Run one method's smoke test, then source pretrain → cross-domain fine-tuning."""
+"""Run a standalone smoke test or source pretrain → cross-domain fine-tuning."""
 
 import argparse
 import csv
@@ -11,6 +11,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from threading import Event, Lock, Thread
+from time import monotonic, strftime
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -29,7 +31,8 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("method", choices=EPOCHS)
     parser.add_argument("--run-id", default="benchmark_v1", type=run_component)
-    parser.add_argument("--smoke-only", action="store_true")
+    parser.add_argument("--smoke-only", action="store_true",
+                        help="Run only the short smoke test. Omit this flag to run full directly.")
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--backbones", nargs="+", choices=BACKBONES, default=list(BACKBONES))
     parser.add_argument("--domains", nargs="+", choices=DATASETS, default=list(DATASETS))
@@ -95,17 +98,51 @@ def commands(args):
 def launch(cmd, env, log):
     log.parent.mkdir(parents=True, exist_ok=True)
     command = [sys.executable, "-u", *cmd]
-    with log.open("a", encoding="utf-8") as stream:
-        print(f"\n$ {subprocess.list2cmdline(command)}", file=stream, flush=True)
+    heartbeat_seconds = float(env.get("HAR_HEARTBEAT_SECONDS", "30"))
+    if not math.isfinite(heartbeat_seconds) or heartbeat_seconds < 0:
+        raise ValueError("HAR_HEARTBEAT_SECONDS must be a finite, nonnegative number")
+    with log.open("a", encoding="utf-8", buffering=1) as stream:
+        output_lock = Lock()
+
+        def emit(text):
+            print(text, end="", flush=True)
+            stream.write(text)
+            stream.flush()
+
+        emit(f"\n[{strftime('%H:%M:%S')}] START {log.stem}\n"
+             f"$ {subprocess.list2cmdline(command)}\nLog: {log}\n")
         with subprocess.Popen(
             command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, errors="replace",
         ) as process:
-            for line in process.stdout:
-                print(line, end="", flush=True)
-                stream.write(line)
-            if process.wait():
-                raise RuntimeError(f"Command exited {process.returncode}; see {log}")
+            started = last_output = monotonic()
+            stop = Event()
+
+            def report_silence():
+                while not stop.wait(heartbeat_seconds):
+                    with output_lock:
+                        now = monotonic()
+                        if process.poll() is None and now - last_output >= heartbeat_seconds:
+                            emit(f"[{strftime('%H:%M:%S')}] RUNNING {log.stem}: PID {process.pid}, "
+                                 f"elapsed {now - started:.0f}s; no new output for {now - last_output:.0f}s\n")
+
+            monitor = Thread(target=report_silence) if heartbeat_seconds else None
+            if monitor is not None:
+                monitor.start()
+            try:
+                for line in process.stdout:
+                    with output_lock:
+                        last_output = monotonic()
+                        emit(line)
+                status = process.wait()
+            finally:
+                stop.set()
+                if monitor is not None:
+                    monitor.join()
+            result = "EXIT OK" if status == 0 else f"EXIT {status}"
+            emit(f"[{strftime('%H:%M:%S')}] {result} {log.stem} ({monotonic() - started:.1f}s)\n")
+            if status:
+                raise RuntimeError(f"Command exited {status}; see {log}")
 
 
 def verify_pretrain(checkpoint, epochs):
@@ -163,6 +200,7 @@ def smoke_test(args, env, log_dir):
         if args.method == "crosshar":
             splits.append((source, "val"))
         for domain, split in splits:
+            print(f"SMOKE: preparing {domain}/{split}", flush=True)
             copy_smoke_split(DATASETS[domain][split], data, per_class=16)
         smoke_env = {**env, "HAR_DATA_ROOT": str(data), "HAR_OUTPUT_ROOT": str(output)}
         cmd, epochs = pretrain(source, backbone, "smoke", smoke=True)
@@ -226,17 +264,21 @@ def main():
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise RuntimeError(f"This method/run is already active: {log_dir}") from exc
-        if not args.smoke_only:
-            manifest = {**vars(args), "data": {key: data_sha256(path) for key, path in files.items()}}
-            plan_path = log_dir / "plan.json"
-            if plan_path.is_file() and json.loads(plan_path.read_text(encoding="utf-8")) != manifest:
-                raise ValueError("This run ID has a different configuration or data. Choose another --run-id.")
-            temporary_plan = plan_path.with_suffix(".tmp")
-            temporary_plan.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-            temporary_plan.replace(plan_path)
-        smoke_test(args, env, log_dir)
         if args.smoke_only:
+            smoke_test(args, env, log_dir)
             return
+        print("FULL: starting directly without a smoke test", flush=True)
+        fingerprints = {}
+        for key, path in files.items():
+            print(f"CHECK DATA: {key} → {path}", flush=True)
+            fingerprints[key] = data_sha256(path)
+        manifest = {**vars(args), "data": fingerprints}
+        plan_path = log_dir / "plan.json"
+        if plan_path.is_file() and json.loads(plan_path.read_text(encoding="utf-8")) != manifest:
+            raise ValueError("This run ID has a different configuration or data. Choose another --run-id.")
+        temporary_plan = plan_path.with_suffix(".tmp")
+        temporary_plan.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        temporary_plan.replace(plan_path)
         jobs = log_dir / "jobs"
         jobs.mkdir(exist_ok=True)
         pretrain, transfer = commands(args)

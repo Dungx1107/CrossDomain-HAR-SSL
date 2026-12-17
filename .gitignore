@@ -117,3 +117,5 @@ document/references/notes/gvhd.txt
 .cache/
 .uv/
 .triton/
+
+HAR-Bench/*

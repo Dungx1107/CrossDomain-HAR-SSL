@@ -295,8 +295,7 @@ def train_swav_encoder(
         if row["entropy"] < collapse_floor:
             print(f"⚠️  Cảnh báo sụp cụm: Entropy={row['entropy']:.2f} < {collapse_floor:.2f} tại epoch {epoch}")
 
-        if epoch % 10 == 0 or epoch == 1 or epoch == epochs:
-            rep.log_epoch(epoch, epochs, row, max_entropy)
+        rep.log_epoch(epoch, epochs, row, max_entropy)
 
     # Save the final encoder, as in the official SwAV training loop.
     torch.save(model.encoder.state_dict(), checkpoint_path)

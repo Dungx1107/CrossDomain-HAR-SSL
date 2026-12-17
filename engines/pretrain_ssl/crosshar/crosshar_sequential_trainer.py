@@ -233,8 +233,8 @@ def train_crosshar_sequential(
             torch.save(model.encoder.state_dict(), checkpoint_path)
             saved_msg = f" ⭐ [ĐÃ LƯU CHECKPOINT EPOCH {epoch}]"
 
+        log_epoch(epoch, epochs, stage, rec, best_val_loss, saved_msg)
         if epoch % 5 == 0 or epoch == 1 or epoch == warmup_msm_epochs + 1 or epoch == epochs:
-            log_epoch(epoch, epochs, stage, rec, best_val_loss, saved_msg)
             print_gpu_status()
 
     _sync(device)

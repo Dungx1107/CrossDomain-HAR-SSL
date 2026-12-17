@@ -139,6 +139,9 @@ khác nhau; phải kiểm tra config của checkpoint trước khi đối chiế
 
 ### SSL và cross-domain K-shot
 
+Để chạy benchmark với smoke test và full tách riêng, xem
+[README chạy Kaggle và local](scripts/kaggle/README.md).
+
 Ví dụ tạo một run TS-TCC train-source trên Standard rồi chuyển giao UCI→MS:
 
 ```bash

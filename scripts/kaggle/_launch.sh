@@ -9,4 +9,5 @@ elif [[ -x "$repo_dir/.venv/bin/python" ]]; then
 else
     interpreter=python3
 fi
+printf '[BOOT] method=%s | Python=%s | starting runner\n' "${1:-?}" "$interpreter"
 exec "$interpreter" -u "$script_dir/_benchmark.py" "$@"

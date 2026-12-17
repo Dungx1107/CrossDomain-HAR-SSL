@@ -211,8 +211,8 @@ def train_tstcc_encoder(
         metrics = _train_one_epoch(ssl_model, loader, optimizer, device)
         history.append({"epoch": epoch, **metrics})
 
+        log_epoch(epoch, epochs, metrics)
         if epoch % 10 == 0 or epoch == 1 or epoch == epochs:
-            log_epoch(epoch, epochs, metrics)
             print_gpu_status()
 
     torch.save(ssl_model.encoder.state_dict(), checkpoint_path)
