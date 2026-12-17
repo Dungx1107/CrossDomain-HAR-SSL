@@ -35,6 +35,7 @@ def parse_args():
     parser.add_argument("--lr", type=float, default=SwAVConfig.LEARNING_RATE, help="Learning rate")
     parser.add_argument("--num_workers", type=int, default=4, help="Num workers for DataLoader")
     parser.add_argument("--device", type=str, default="cuda", help="Device (cuda/cpu)")
+    parser.add_argument("--seed", type=int, default=42, help="Seed cho mỗi lượt pretrain độc lập")
     parser.add_argument("--tag", type=str, default="",
                         help="Tag phụ để phân biệt lần chạy (vd 'bs64', 'bs128'). Rỗng = không tag.")
     return parser.parse_args()
@@ -59,7 +60,6 @@ def main():
         ds_cfg = DATASET_CFG[ds_name]
 
         train_swav_encoder(
-            # data_path=ds_info["all"],
             data_path=ds_info["train"],
             dataset_name=ds_name,
             backbone_type=args.backbone,
@@ -70,6 +70,7 @@ def main():
             learning_rate=args.lr,
             num_workers=args.num_workers,
             device=args.device,
+            seed=args.seed,
             tag=args.tag,
         )
 

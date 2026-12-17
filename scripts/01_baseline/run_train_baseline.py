@@ -29,6 +29,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from config.motionsense_config import MotionSenseConfig
 from config.uci_har_config import UCIHARConfig
+from utils.reproducibility import seed_everything
 from datasets.base_dataset import get_har_dataloaders
 from models.encoders.cnn1d import StandardSensorEncoder1D
 from models.heads.classifier import ClassifierHead
@@ -41,6 +42,7 @@ from utils.complexity import measure_model_complexity, print_complexity_report
 # KHỐI CẤU HÌNH THỰC NGHIỆM
 @dataclass
 class ExperimentConfig:
+    seed: int = 42
     dataset: str = "motionsense"  # 'motionsense' hoặc 'uci_har'
     encoder_type: str = "1dcnn"  # '1dcnn'
     feature_dim: int = 128
@@ -100,6 +102,7 @@ def build_model(in_channels: int, num_classes: int, feature_dim: int, dropout_ra
 
 
 def main():
+    seed_everything(CONFIG.seed)
     device = torch.device(CONFIG.device) if CONFIG.device else torch.device(
         "cuda" if torch.cuda.is_available() else "cpu")
     dataset_name = CONFIG.dataset.lower().strip()
@@ -127,7 +130,8 @@ def main():
     # 2. Nạp DataLoaders từ BaseHARDataset
     train_loader, val_loader, test_loader = get_har_dataloaders(
         data_dir=meta.data_dir,
-        batch_size=CONFIG.batch_size
+        batch_size=CONFIG.batch_size,
+        seed=CONFIG.seed,
     )
 
     # 3. Khởi tạo mô hình
@@ -208,6 +212,7 @@ def main():
 
     # 8. Lưu báo cáo tổng kết
     summary_report = {
+        "seed": CONFIG.seed,
         "dataset": dataset_name,
         "encoder_type": CONFIG.encoder_type,
         "best_val_macro_f1": float(trainer.best_val_f1 * 100),

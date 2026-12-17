@@ -39,7 +39,7 @@ if str(PROJECT_ROOT) not in sys.path:
 IS_KAGGLE = "KAGGLE_KERNEL_RUN_TYPE" in os.environ
 OUTPUT_ROOT = Path("/kaggle/working") if IS_KAGGLE else PROJECT_ROOT
 
-from utils.checkpoint_paths import ssl_checkpoint_path
+from utils.checkpoint_paths import legacy_ssl_checkpoint_path, ssl_checkpoint_path
 from engines.transfer.finetune_trainer import _train_one_epoch, _build_scheduler
 from engines.transfer.model_builder import (
     build_transfer_model, configure_optimizer, VALID_FREEZE_MODES,
@@ -49,6 +49,7 @@ from models.encoders.builder import build_encoder
 from config.datasets.registry import DATASETS
 from config.datasets.base_dataset_config import BaseDatasetConfig
 from utils.data_io import load_data
+from utils.reproducibility import seed_everything, dataloader_seed_kwargs
 from utils.sampling import sample_k_shot
 
 NUM_COMMON_CLASSES = 5
@@ -61,6 +62,8 @@ def parse_args():
     p.add_argument("--method", type=str, default="tstcc")
     p.add_argument("--backbone", type=str, default="standard")
     p.add_argument("--pretrain_tag", type=str, default="")
+    p.add_argument("--variant", default="")
+    p.add_argument("--legacy_checkpoint", action="store_true")
     p.add_argument("--k_shots", nargs="+", type=int, default=[10, 30, 100])
     p.add_argument("--seeds", nargs="+", type=int, default=[42, 100, 2024])
     p.add_argument("--freeze_modes", nargs="+", type=str, default=["none", "full"])
@@ -102,10 +105,11 @@ def run_one(args, ckpt, X_tr, y_tr, val_loader, test_loader, val_counts, src, tg
     freeze_mode, num_blocks, display = mode
 
     # Thứ tự khởi tạo/seed giống run_few_shot.py
-    torch.manual_seed(seed)
+    seed_everything(seed)
     x_sub, y_sub = sample_k_shot(X_tr, y_tr, k, seed, NUM_COMMON_CLASSES)
     tr_loader = DataLoader(TensorDataset(x_sub, y_sub),
-                           batch_size=min(args.batch_size, len(x_sub)), shuffle=True)
+                           batch_size=min(args.batch_size, len(x_sub)), shuffle=True,
+                           **dataloader_seed_kwargs(seed))
 
     model = build_transfer_model(
         encoder_checkpoint_path=ckpt,
@@ -159,8 +163,12 @@ def main():
         src, tgt = [s.strip() for s in pair.split(":")]
         cfg = DATASETS[tgt]
 
-        ckpt = ssl_checkpoint_path(OUTPUT_ROOT, method=args.method, dataset=src,
-                                   backbone=args.backbone, tag=args.pretrain_tag)
+        if args.legacy_checkpoint:
+            ckpt = legacy_ssl_checkpoint_path(OUTPUT_ROOT, args.method, src, args.backbone, args.pretrain_tag)
+        else:
+            ckpt = ssl_checkpoint_path(
+                OUTPUT_ROOT, args.method, src, args.backbone, args.pretrain_tag, variant=args.variant,
+            )
         if not ckpt.exists():
             raise FileNotFoundError(f"❌ Thiếu checkpoint pretrain tại: {ckpt}")
 
@@ -173,8 +181,10 @@ def main():
         if min(val_counts) < args.val_per_class:
             print(f"   ⚠️ Có lớp ít hơn {args.val_per_class} mẫu val — val không cân bằng hoàn toàn.")
 
-        val_loader = DataLoader(TensorDataset(X_v, y_v), batch_size=64, shuffle=False)
-        test_loader = DataLoader(TensorDataset(X_ts, y_ts), batch_size=64, shuffle=False)
+        val_loader = DataLoader(TensorDataset(X_v, y_v), batch_size=64, shuffle=False,
+                             **dataloader_seed_kwargs(0))
+        test_loader = DataLoader(TensorDataset(X_ts, y_ts), batch_size=64, shuffle=False,
+                             **dataloader_seed_kwargs(0))
 
         for k in args.k_shots:
             for mode in modes:

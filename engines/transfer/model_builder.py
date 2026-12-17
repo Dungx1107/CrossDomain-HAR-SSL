@@ -92,12 +92,18 @@ def build_transfer_model(
         num_classes=num_classes
     )
 
+    normalize_input = ckpt_path.name.startswith("crosshar_") or (
+        ckpt_path.name == "encoder.pt"
+        and len(ckpt_path.parents) > 4
+        and ckpt_path.parents[4].name == "crosshar"
+    )
     model = HARClassifier(
         in_channels=in_channels,
         num_classes=num_classes,
         feature_dim=feature_dim,
         encoder=used_encoder,
-        classifier=used_classifier
+        classifier=used_classifier,
+        normalize_input=normalize_input,
     ).to(device)
 
     _load_encoder_weights(model, ckpt_path, device)

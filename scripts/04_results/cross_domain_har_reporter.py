@@ -5,10 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import sys
 from collections import defaultdict
 from pathlib import Path
 from statistics import mean, stdev
 
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from utils.checkpoint_paths import cross_summary_paths
 
 PROTOCOLS = ("full_finetuning", "linear_probing")
 METHODS = ("crosshar", "prototype", "contrastive")
@@ -42,24 +46,32 @@ def seed_metrics(record):
     return values
 
 
-def parse(root):
+def parse(root, eval_run=None):
     rows = []
-    for summary_path in sorted(root.rglob("summary_*.json")):
+    for summary_path, method, variant, backbone, run, pair, shot in cross_summary_paths(root):
+        if eval_run is not None and run != eval_run:
+            continue
         try:
             summary = json.loads(summary_path.read_text())
         except (OSError, json.JSONDecodeError):
             continue
-        relative = summary_path.relative_to(root)
-        if len(relative.parts) < 6:
+        protocol = summary.get("protocol")
+        if protocol not in PROTOCOLS:
             continue
-        method, backbone, pair, shot, protocol = relative.parts[:5]
-        if "_to_" not in pair or protocol not in PROTOCOLS:
-            continue
+        if variant != "legacy":
+            method = method if variant == "base" else f"{method}_{variant}"
+            if run != "default":
+                backbone = f"{backbone} ({run})"
         source, target = pair.split("_to_", 1)
         metrics = summary.get("overall_metrics", {})
-        f1_mean = percent(metrics.get("macro_f1_mean"))
-        f1_std = metric_percent(metrics.get("macro_f1_std"), number(metrics.get("macro_f1_mean")))
-        accuracy = percent(metrics.get("accuracy_mean"))
+        if variant == "legacy":
+            f1_mean = percent(metrics.get("macro_f1_mean"))
+            f1_std = metric_percent(metrics.get("macro_f1_std"), number(metrics.get("macro_f1_mean")))
+            accuracy = percent(metrics.get("accuracy_mean"))
+        else:
+            f1_mean = number(metrics.get("macro_f1_mean"))
+            f1_std = number(metrics.get("macro_f1_std"))
+            accuracy = number(metrics.get("accuracy_mean"))
         seeds_path = summary_path.parent / "detailed_all_seeds.json"
         try:
             detailed = json.loads(seeds_path.read_text()) if seeds_path.exists() else {}
@@ -82,7 +94,9 @@ def parse(root):
             "accuracy": accuracy,
             "seeds": seeds,
             "summary": summary_path,
-            "confusion": summary_path.parent / "aggregated_confusion_matrix.png",
+            "confusion": summary_path.parent / (
+                "confusion_matrix.png" if variant != "legacy" else "aggregated_confusion_matrix.png"
+            ),
             "per_class": summary.get("per_class_f1_mean", {}),
             "matrix": summary.get("aggregated_confusion_matrix"),
         })
@@ -409,10 +423,11 @@ def build_report(rows):
 
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--eval-run", default="default", help="Use legacy for historical results")
     parser.add_argument("--input", type=Path, default=Path("outputs_evaluation/cross_k_shot"))
     parser.add_argument("--output", type=Path, default=Path("section/Bao_Cao_Cross_Domain_HAR.md"))
     args = parser.parse_args()
-    rows = parse(args.input)
+    rows = parse(args.input, args.eval_run)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(build_report(rows), encoding="utf-8")
     print(f"Wrote {args.output} ({len(rows)} records)")

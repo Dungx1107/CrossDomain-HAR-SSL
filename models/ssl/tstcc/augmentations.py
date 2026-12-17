@@ -39,7 +39,10 @@ def scaling(x: np.ndarray, sigma: float = 1.1) -> np.ndarray:
 
     return scaled_x
 
-def permutation(x: np.ndarray, max_segments: int = 5, seg_mode: str = "random") -> np.ndarray:
+def permutation(
+        x: np.ndarray, max_segments: int = 5, seg_mode: str = "random",
+        *, nonempty_segments: bool = False,
+) -> np.ndarray:
     """
     Hoán vị trật tự các đoạn thời gian.
     Áp dụng đồng bộ cho TẤT CẢ các kênh cảm biến.
@@ -51,15 +54,17 @@ def permutation(x: np.ndarray, max_segments: int = 5, seg_mode: str = "random") 
 
     B, C, T = x.shape
     orig_steps = np.arange(T)
-    num_segs = np.random.randint(1, max_segments + 1, size=B)
+    segment_limit = min(max_segments, T) if nonempty_segments else max_segments
+    num_segs = np.random.randint(1, segment_limit + 1, size=B)
     ret = np.zeros_like(x)
 
     for i in range(B):
         if num_segs[i] > 1:
             if seg_mode == "random":
-                n_splits = min(num_segs[i] - 1, T - 2)
+                candidates = np.arange(1, T) if nonempty_segments else T - 2
+                n_splits = num_segs[i] - 1 if nonempty_segments else min(num_segs[i] - 1, T - 2)
                 if n_splits > 0:
-                    split_points = np.random.choice(T - 2, n_splits, replace=False)
+                    split_points = np.random.choice(candidates, n_splits, replace=False)
                     split_points.sort()
                     splits = np.split(orig_steps, split_points)
                 else:
@@ -192,7 +197,7 @@ class TS_TCC_FFT_Augmentation:
         return jitter(x, sigma=self.jitter_ratio)
 
     def fft_transform(self, x: np.ndarray) -> np.ndarray:
-        x_perm = permutation(x, max_segments=self.max_seg)
+        x_perm = permutation(x, max_segments=self.max_seg, nonempty_segments=True)
         return fft_scale_warp(
             x_perm, alpha=self.alpha, scale_loc=self.scale_loc, scale_sigma=self.scale_sigma
         )

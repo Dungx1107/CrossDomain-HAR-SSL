@@ -1,3 +1,9 @@
+> **Cập nhật triển khai:** feature maps được L2-normalize theo chiều kênh trước
+> TC cho TS-TCC và các phương pháp lai; nhánh E-step TS-TCC+PCL cũng dùng feature
+> đã chuẩn hóa. Horizon tự suy ra: `standard=3`, `tstcc=6`; backbone khác lấy
+> `max(1, floor(0.4*T_out))`. Các giá trị timestep cố định trong mô tả lịch sử bên
+> dưới được thay bằng giá trị thực tế ghi trong config của lượt chạy mới.
+
 # Tài liệu kỹ thuật: TS-TCC × PCL (`tstcc_pcl`)
 
 > **Phạm vi:** Tài liệu mô tả implementation hiện có trong
@@ -31,7 +37,7 @@ hai view đi qua cùng encoder, còn NT-Xent chỉ dùng các view trong batch.
 ### 1.2. Pipeline dự kiến
 
 ```text
-dataset_all.pt (nhãn không dùng để tối ưu)
+train.pt miền nguồn (nhãn không dùng để tối ưu)
         │
         ├── weak/strong augmentation + sample index
         │
@@ -85,7 +91,7 @@ Các đường dẫn trong bảng tính từ thư mục gốc repository.
 
 - Pretraining lấy file `all` của dataset trong
   [`config/datasets/registry.py`](../../config/datasets/registry.py), thường là
-  `dataset_all.pt`; không dùng `train.pt` riêng.
+  `train.pt`; không gộp validation/test.
 - Cửa sổ chuẩn có 6 kênh và 128 timestep. Batch đầu vào model có dạng
   `(B, 6, 128)`.
 - `PCLDatasetWrapper` trả `(x_weak, x_strong, idx)`. Nhãn hoạt động không đi vào
@@ -101,8 +107,8 @@ hiện tại:
 
 1. Weak và strong input lần lượt qua cùng encoder:
    `(B, 6, 128) → z_w, z_s: (B, 128, T_out)`.
-2. Trainer lấy một `t_samples` ngẫu nhiên và dùng chung cho cả hai hướng. Với
-   `K=TIMESTEPS=3`, giá trị nằm trong `[MIN_T, T_out-K-1]` (inclusive ở biên
+2. Model lấy hai mốc ngẫu nhiên độc lập cho hai hướng. Với
+   `K` theo backbone, giá trị nằm trong `[MIN_T, T_out-K-1]` (inclusive ở biên
    trên); đây là quá khứ trước các target tương lai.
 3. TC chạy hai lượt: `TC(z_w, z_s)` và `TC(z_s, z_w)`. Mỗi lượt cắt quá khứ
    `0..t`, biến context thành `c_t: (B, 64)`, rồi dùng mỗi `W_k` dự đoán một
@@ -177,10 +183,7 @@ Loss prototype được trung bình trên các mức clustering và hai view. C�
 strong view dự đoán **cùng assignment của mẫu gốc**, không tự phân cụm lại từng
 view. Prototype/assignment được tính trong E-step và không học bằng gradient.
 
-> Công thức trên mô tả mục tiêu mà model hybrid gọi đến; hiện tại lời gọi này
-> chưa thực thi được vì thiếu hàm `prototype_nce`. `ProtoNCELoss` hiện có trong
-> `losses/pcl_loss.py` có API nhận query/key/queue và không phải hàm cùng chữ ký
-> được model hybrid gọi. Không nên xem phần này là xác nhận tích hợp đã chạy.
+Công thức trên ứng với `PROTO_MODE="full"`. Mặc định `"reference"` dùng [cách chọn cột của PCL](./PCL.md#42-prototype-level-contrast): giữ B positive kể cả trùng, target là vị trí mẫu và lấy tối đa `PROTO_NEGATIVES=4096` negative ngoài tập positive. Hai view dùng chung các cột.
 
 ### 4.4. Tổng loss và warm-up
 
@@ -200,7 +203,7 @@ Mỗi epoch sau warm-up:
 
 1. Chuyển model sang `eval()` và tính context embedding đã chuẩn hóa cho toàn bộ
    mẫu gốc, theo đúng thứ tự dataset.
-2. Chạy PyTorch k-means độc lập cho mỗi số cụm `K_m`, tối đa 20 vòng lặp Lloyd.
+2. Chạy PyTorch k-means độc lập cho mỗi số cụm `K_m`, 5 khởi tạo × 20 vòng Lloyd, chọn tổng bình phương khoảng cách nhỏ nhất. Density được chặn dưới trước khi chuẩn hóa như PCL.
    Khởi tạo centroid từ các điểm ngẫu nhiên; cụm rỗng được khởi tạo lại bằng
    điểm dữ liệu ngẫu nhiên.
 3. Tính assignment theo khoảng cách Euclidean tới centroid. Centroid được chuẩn
@@ -402,7 +405,7 @@ python scripts/02_pretrain_ssl/run_pretrain_tstcc_pcl.py \
   --tag tstcc_pcl_full
 ```
 
-Đảm bảo `dataset_all.pt` của cả bốn domain có sẵn. Nếu thiếu file, CLI hiện tại
+Đảm bảo `train.pt` của cả bốn domain có sẵn. Nếu thiếu file, CLI hiện tại
 in cảnh báo và bỏ qua dataset đó; cần kiểm tra log và checkpoint của từng domain,
 không chỉ dựa vào dòng hoàn tất cuối script.
 
@@ -449,7 +452,7 @@ là full benchmark thì giữ nguyên cả 12 cặp và bốn pretrain domain.
 ## 11. Checklist trước benchmark dài
 
 1. Kiểm tra API prototype loss và chạy smoke test end-to-end trước benchmark dài.
-2. Kiểm tra đủ `dataset_all.pt` cho domain cần pretrain và đủ target
+2. Kiểm tra đủ `train.pt` cho domain cần pretrain và đủ target
    `train`/`test` cho downstream.
 3. Xác nhận `encoder_seq_len`, `t_samples_range`, `num_clusters` trong
    `config.json`; với `standard`, `T_out` hiện là 8.

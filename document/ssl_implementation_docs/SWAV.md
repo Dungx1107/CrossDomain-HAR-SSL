@@ -30,7 +30,6 @@ Sau pretraining, **chỉ encoder backbone** được giữ lại (prototype và 
 - Dùng cho dữ liệu cảm biến 1D thay vì ảnh 2D.
 - AdamW thay vì SGD + LARC; LR theo epoch thay vì iteration.
 - 2 view (weak/strong) thay multi-crop. Không có queue.
-- Chuẩn hóa prototype trong `forward` (gradient-based, "cách B") thay vì in-place trước forward ("cách A").
 - Prototype đóng băng trong `FREEZE_PROTOTYPES_EPOCHS` đầu, không phải `freeze_prototypes_niters` iterations.
 - Checkpoint chọn sau warmup theo train loss.
 
@@ -270,17 +269,13 @@ def embed(self, x):
 def forward(self, x_w, x_s):
     p_w = self.embed(x_w)                           # (B, D)
     p_s = self.embed(x_s)                           # (B, D)
-    # Chuẩn hóa prototype TRONG forward (cách B — gradient-based)
-    w = F.normalize(self.prototypes, dim=-1, p=2)   # (K, D)
+    w = prototype_weights(self.prototypes, self.training)
     cos_w = p_w @ w.t()                             # (B, K), giá trị trong [-1, 1]
     cos_s = p_s @ w.t()                             # (B, K)
     return cos_w, cos_s
 ```
 
-> **"Cách B" vs "Cách A":**
-> - **Cách B (hiện tại):** `F.normalize(self.prototypes)` trong forward — gradient chạy qua bước normalization, tác động lên hướng prototype.
-> - **Cách A (SwAV gốc):** in-place normalize prototype với `torch.no_grad()` trước mỗi forward iteration — prototype chỉ được cập nhật về hướng.
-> - Cách B đơn giản hơn, ít lỗi hơn (cách A nếu quên normalize thì cos ra ngoài [-1,1] mà không báo lỗi).
+> Khi train, chuẩn hóa trọng số tại chỗ dưới `no_grad` trước khi tính cosine. Gradient đi trực tiếp về trọng số, không qua phép chuẩn hóa. Khi eval, không ghi đè tham số.
 
 ### 4.2. ProjectionHead
 
@@ -314,7 +309,7 @@ Output: `(B, 64)` — L2-normalized embedding.
 
 - **Shape:** `(K=45, D=64)` — `nn.Parameter`.
 - **Khởi tạo:** `nn.init.orthogonal_()` — 45 vectors trực giao nhau trong không gian 64 chiều (K=45 < D=64, feasible).
-- **Trong forward:** Normalize lại mỗi step (`F.normalize(self.prototypes, dim=-1)`).
+- **Trong forward:** Normalize lại mỗi step (in-place dưới `no_grad`).
 - **Score computation:** `p @ w.T / τ` nhưng **SwAVModel chỉ trả cosine THÔ** (không chia τ). Việc chia τ được thực hiện bên trong `SwAVLoss`.
 
 > **Lưu ý phân tách trách nhiệm:** `SwAVModel.forward()` trả cosine THÔ. `SwAVLoss.forward()` áp dụng τ cho softmax và ε cho Sinkhorn. **Không được trộn lẫn hai nhiệt độ này.**
@@ -328,7 +323,7 @@ Output: `(B, 64)` — L2-normalized embedding.
 | AdaptiveAvgPool1d | Manual `mean(dim=-1)` trong forward | `nn.AdaptiveAvgPool1d(1)` như attribute |
 | Hai optimizer riêng | Có (opt_network + opt_proto) | Không — 1 optimizer với 2 nhóm param (decay/no_decay) |
 | Prototype đóng băng | Không (update từ epoch 1) | Có (FREEZE_PROTOTYPES_EPOCHS = 1) |
-| Gradient prototype | Có thể bị block do `no_grad` wrap trong forward | Luôn chạy đúng (gradient qua normalize trong forward) |
+| Gradient prototype | Có thể bị block do `no_grad` wrap trong forward | Gradient qua cosine, không qua normalize |
 
 ---
 
@@ -562,21 +557,9 @@ def _train_one_epoch(model, criterion, loader, optimizer, device, freeze_prototy
 
 **Thứ tự quan trọng:** `loss.backward()` TRƯỚC `model.prototypes.grad = None` TRƯỚC `optimizer.step()`.
 
-### 6.6. Checkpoint selection (sau warmup)
+### 6.6. Checkpoint selection
 
-```python
-# Chỉ xét SAU warmup (loss trong warmup chưa đại diện)
-if epoch > SwAVConfig.WARMUP_EPOCHS and row["loss_total"] < best_loss:
-    best_loss, saved = row["loss_total"], True
-    torch.save(model.encoder.state_dict(), checkpoint_path)
-
-# Fallback nếu epochs <= warmup (không có epoch nào được lưu)
-if not saved:
-    best_loss = history[-1]["loss_total"]
-    torch.save(model.encoder.state_dict(), checkpoint_path)
-```
-
-**Chỉ lưu `encoder.state_dict()`** — prototype và projection head bị loại bỏ.
+Lưu `encoder.state_dict()` của epoch cuối, tương ứng checkpoint cuối của repo SwAV gốc. Không dùng validation hay chọn theo train loss.
 
 ### 6.7. Giám sát sụp cụm
 
@@ -615,7 +598,7 @@ checkpoints/ssl_pretrain/swav/<dataset_name>/<backbone_type>/
 | Queue | Có | Không |
 | Optimizer | SGD + LARC | AdamW (2 nhóm param) |
 | LR schedule | Cosine theo iteration | Linear warmup + Cosine theo epoch |
-| Prototype normalization | In-place, trước forward (cách A) | Trong forward, gradient-based (cách B) |
+| Prototype normalization | In-place, trước forward (cách A) | In-place, trước cosine (no_grad) |
 | Freeze prototypes | ~313 iterations | FREEZE_PROTOTYPES_EPOCHS = 1 epoch |
 | Checkpoint selection | Không rõ | Min train loss SAU warmup |
 | Cơ chế anti-collapse | Sinkhorn equipartition | Sinkhorn + entropy monitoring |
@@ -732,7 +715,7 @@ model.encoder.load_state_dict(encoder_dict, strict=True)
 | Gradient clipping | Không có | Khác với TS-TCC |
 | Checkpoint criterion | Min train loss SAU warmup | `swav_trainer.py` |
 | Prototype init | Orthogonal | `nn.init.orthogonal_` |
-| Prototype normalization | Trong forward, gradient-based | "Cách B" |
+| Prototype normalization | In-place trước cosine | no_grad |
 
 ---
 
@@ -854,7 +837,7 @@ uv run python losses/swav_loss.py
               no_decay group ← gradient(prototype, bias, norm-layers)
               [Nếu freeze_prototypes: model.prototypes.grad = None trước step()]
                                 ↓
-              [Checkpoint] encoder.state_dict() lưu khi loss < best, epoch > WARMUP_EPOCHS
+              [Checkpoint] encoder.state_dict() lưu ở epoch cuối
 ```
 
 ---

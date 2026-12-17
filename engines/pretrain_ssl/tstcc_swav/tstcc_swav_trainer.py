@@ -27,9 +27,11 @@ import torch.nn as nn
 from torch.optim import AdamW
 from torch.utils.data import DataLoader
 
+from utils.data_io import data_sha256
 from config.methods.tstcc_config import TSTCCConfig
 from config.methods.tstcc_swav_config import TSTCCSwAVConfig as SwCfg
 from datasets.contrastive_dataset import ContrastiveDatasetWrapper
+from utils.reproducibility import seed_everything, dataloader_seed_kwargs
 from models.encoders.builder import build_encoder
 from models.ssl.hybrid.tstcc_swav.tstcc_swav_model import TSTCCSwAVModel
 from utils.hardware import print_gpu_status
@@ -39,7 +41,7 @@ from utils.hardware import print_gpu_status
 # HELPERS — SETUP
 # =============================================================================
 
-def _build_loader(data_path, batch_size: int, num_workers: int, device: str) -> DataLoader:
+def _build_loader(data_path, batch_size: int, num_workers: int, device: str, seed: int = 42) -> DataLoader:
     dataset = ContrastiveDatasetWrapper(data_path)
     use_workers = num_workers if torch.cuda.is_available() else 0
     return DataLoader(
@@ -50,11 +52,12 @@ def _build_loader(data_path, batch_size: int, num_workers: int, device: str) -> 
         num_workers=use_workers,
         pin_memory=(device == "cuda"),
         persistent_workers=(use_workers > 0),
+        **dataloader_seed_kwargs(seed),
     )
 
 
 def _check_encoder(encoder: nn.Module, in_channels: int, seq_len: int,
-                   feature_dim: int, device: str) -> int:
+                   feature_dim: int, device: str, timesteps: int) -> int:
     """Chạy thử 1 batch giả; trả về độ dài chuỗi sau encoder (T_out)."""
     encoder.eval()
     with torch.no_grad():
@@ -64,9 +67,9 @@ def _check_encoder(encoder: nn.Module, in_channels: int, seq_len: int,
             f"TC cần encoder trả (B, {feature_dim}, T); nhận được {tuple(out.shape)}."
         )
     t_out = out.shape[2]
-    if t_out - TSTCCConfig.TIMESTEPS <= SwCfg.MIN_T:
+    if t_out - timesteps <= SwCfg.MIN_T:
         raise ValueError(
-            f"T_out={t_out} quá ngắn cho TIMESTEPS={TSTCCConfig.TIMESTEPS}, MIN_T={SwCfg.MIN_T}."
+            f"T_out={t_out} quá ngắn cho TIMESTEPS={timesteps}, MIN_T={SwCfg.MIN_T}."
         )
     return t_out
 
@@ -114,7 +117,8 @@ def _build_optimizer(ssl_model: nn.Module, lr: float, weight_decay: float) -> Ad
 # =============================================================================
 
 def _train_one_epoch(ssl_model: nn.Module, loader: DataLoader,
-                     optimizer: torch.optim.Optimizer, device: str) -> Dict[str, float]:
+                     optimizer: torch.optim.Optimizer, device: str,
+                     freeze_prototypes: bool = False) -> Dict[str, float]:
     ssl_model.train()
     keys = ["loss_total", "loss_tc", "loss_swav", "grad_norm", "proto_entropy", "proto_used"]
 
@@ -134,6 +138,8 @@ def _train_one_epoch(ssl_model: nn.Module, loader: DataLoader,
         optimizer.zero_grad(set_to_none=True)
         loss, loss_tc, loss_swav = ssl_model(x_w, x_s)
         loss.backward()
+        if freeze_prototypes:
+            ssl_model.prototypes.grad = None
         gnorm = nn.utils.clip_grad_norm_(
             ssl_model.parameters(), max_norm=TSTCCConfig.GRAD_CLIP_MAX_NORM
         )
@@ -184,28 +190,30 @@ def train_tstcc_swav_encoder(
         num_workers: int = 2,
         tag: str = "",
         tc_type: str = "transformer",
+        seed: int = 42,
 ) -> None:
-    save_dir = Path(save_dir)
-    # Thư mục theo quy ước run_few_shot.py: <backbone>[_<tag>]  (vd standard_tclstm)
-    dir_name = f"{backbone_type}_{tag}" if tag else backbone_type
-    target_dir = save_dir / dir_name
-    target_dir.mkdir(parents=True, exist_ok=True)
+    seed_everything(seed)
+    target_dir = Path(save_dir)
+    target_dir.mkdir(parents=True, exist_ok=False)
     best_path = target_dir / checkpoint_name
-    last_path = target_dir / f"last_{checkpoint_name}"
+    last_path = target_dir / "encoder_last.pt"
     dataset_name = Path(data_path).parent.name
 
-    loader = _build_loader(data_path, batch_size, num_workers, device)
+    loader = _build_loader(data_path, batch_size, num_workers, device, seed=seed)
     ssl_model = _build_ssl_model(model, backbone_type, in_channels, feature_dim, device, tc_type)
-    t_out = _check_encoder(ssl_model.encoder, in_channels, seq_len, feature_dim, device)
-    t_max = t_out - TSTCCConfig.TIMESTEPS - 1
+    t_out = _check_encoder(ssl_model.encoder, in_channels, seq_len, feature_dim, device, ssl_model.timesteps)
+    t_max = t_out - ssl_model.timesteps - 1
 
-    with open(target_dir / "config.json", "w") as f:
+    with open(target_dir / "manifest.json", "w") as f:
         json.dump({
-            "dataset": dataset_name, "data_path": str(data_path), "tc_type": tc_type, "tag": tag,
+            "seed": seed, "dataset": dataset_name, "data_path": str(data_path), "tc_type": tc_type, "tag": tag,
+            "checkpoint_selection": "min_source_train_loss_after_warmup_or_last",
+            "source_train_sha256": data_sha256(data_path),
             "total_samples": len(loader.dataset), "backbone": backbone_type,
             "encoder_seq_len": t_out, "t_samples_range": [SwCfg.MIN_T, t_max],
             "batch_size": batch_size, "lr": learning_rate, "weight_decay": weight_decay,
-            "epochs": epochs, "timesteps": TSTCCConfig.TIMESTEPS,
+            "epochs": epochs, "timesteps": ssl_model.timesteps, "normalize_before_tc": True,
+            "freeze_prototypes_epochs": SwCfg.FREEZE_PROTOTYPES_EPOCHS,
             "num_prototypes": SwCfg.NUM_PROTOTYPES, "tau": SwCfg.TAU,
             "epsilon": SwCfg.EPSILON, "lambda_tc": SwCfg.LAMBDA_TC,
             "lambda_swav": SwCfg.LAMBDA_SWAV, "lambda_cc": SwCfg.LAMBDA_CC,
@@ -223,7 +231,10 @@ def train_tstcc_swav_encoder(
     t_start = time.perf_counter()
     for epoch in range(1, epochs + 1):
         t_ep = time.perf_counter()
-        m = _train_one_epoch(ssl_model, loader, optimizer, device)   # đã sync cuối epoch
+        m = _train_one_epoch(
+            ssl_model, loader, optimizer, device,
+            freeze_prototypes=epoch <= SwCfg.FREEZE_PROTOTYPES_EPOCHS,
+        )
         m["epoch_time"] = time.perf_counter() - t_ep
         history.append({"epoch": epoch, **m})
 
@@ -242,9 +253,9 @@ def train_tstcc_swav_encoder(
             print_gpu_status()
 
     torch.save(ssl_model.encoder.state_dict(), last_path)
-    if not best_path.exists():       # epochs <= warmup
+    if best_loss == float("inf"):  # This run did not reach post-warmup selection.
         torch.save(ssl_model.encoder.state_dict(), best_path)
-    _save_csv(history, target_dir / "training_log.csv")
+    _save_csv(history, target_dir / "history.csv")
 
     total_sec = time.perf_counter() - t_start
     with open(target_dir / "pretrain_summary.json", "w") as f:

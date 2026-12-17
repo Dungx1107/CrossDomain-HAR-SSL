@@ -63,9 +63,6 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
 def main():
-    if DEVICE == "cuda":
-        torch.backends.cudnn.benchmark = True   # shape cố định (B, 6, 128) -> chọn kernel nhanh nhất
-
     print("=" * 85)
     print(f"🌟 PRETRAIN TSTCC_PCL TRÊN: {args.datasets} | Thiết bị: {DEVICE.upper()}")
     print(f"🧠 Backbone: {args.backbone.upper()} | Epochs: {args.epochs} | Batch: {args.batch_size} "
@@ -79,7 +76,7 @@ def main():
             print(f"⚠️ Bỏ qua dataset không hợp lệ: {name}")
             continue
 
-        data_path = DATASETS[name]["all"]
+        data_path = DATASETS[name]["train"]
         if not data_path.exists():
             print(f"❌ Không tìm thấy file dữ liệu: {data_path}")
             continue

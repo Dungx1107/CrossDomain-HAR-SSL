@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 import torch
 import matplotlib.pyplot as plt
 
+from utils.data_io import data_sha256
 from config.methods.tstcc_config import TSTCCConfig
 from config.methods.tstcc_pcl_config import TSTCCPCLConfig as Cfg
 from models.encoders.builder import build_encoder
@@ -36,17 +37,20 @@ def format_duration(seconds: float) -> str:
 def build_config(
         data_path, total_samples, in_channels, seq_len, t_out, t_max, backbone_type,
         batch_size, learning_rate, weight_decay, epochs, warmup_epochs, num_clusters,
-        num_workers, ckpt_dir, checkpoint_name, device, seed,
+        num_workers, ckpt_dir, checkpoint_name, device, seed, timesteps=None,
 ) -> dict:
     return {
         "data_path": str(data_path),
+        "source_train_sha256": data_sha256(data_path),
+        "checkpoint_selection": "last_epoch",
         "total_samples": total_samples,
         "in_channels": in_channels,
         "seq_len": seq_len,
         "backbone_type": backbone_type,
         "encoder_seq_len": t_out,
         "t_samples_range": [Cfg.MIN_T, t_max],
-        "timesteps": TSTCCConfig.TIMESTEPS,
+        "timesteps": timesteps,
+        "normalize_before_tc": True,
         "tc_hidden_dim": TSTCCConfig.TC_HIDDEN_DIM,
         "tc_depth": TSTCCConfig.TC_DEPTH,
         "tc_heads": TSTCCConfig.TC_HEADS,
@@ -60,6 +64,9 @@ def build_config(
         "num_clusters": list(num_clusters),
         "cluster_sizes_cfg": list(Cfg.CLUSTER_SIZES),
         "density_clamp_percentiles": list(Cfg.DENSITY_CLAMP_PERCENTILES),
+        "proto_mode": Cfg.PROTO_MODE,
+        "proto_negative_limit": Cfg.PROTO_NEGATIVES,
+        "kmeans_n_init": Cfg.KMEANS_N_INIT,
         "kmeans_iters": Cfg.KMEANS_ITERS,
         "warmup_epochs": warmup_epochs,
         "grad_clip_max_norm": TSTCCConfig.GRAD_CLIP_MAX_NORM,
@@ -155,7 +162,7 @@ def save_training_outputs(
         in_channels, seq_len, device, measure_complexity, num_clusters, warmup_epochs,
 ) -> None:
     target_dir = Path(target_dir)
-    save_history_csv(history, target_dir / "training_log.csv")
+    save_history_csv(history, target_dir / "history.csv")
     plot_history(
         history, target_dir / "loss_curve.png",
         title=f"{backbone_type.upper()} on {dataset_name}",

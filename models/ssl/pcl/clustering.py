@@ -13,7 +13,7 @@ VAI TRÒ (E-step, Section 3.2-3.3 của bài báo PCL)
     Không dùng faiss: k-means viết bằng PyTorch (khoảng cách theo khối), chạy trên GPU.
     Với N ~ 10k-45k và K <= ~1000 mỗi lần chạy chỉ vài trăm mili-giây.
 
-[ĐỐI CHIẾU] Hàm run_kmeans() trong main_pcl.py của salesforce/PCL (theo trí nhớ, nên mở file gốc để đối chiếu):
+[ĐỐI CHIẾU] Hàm run_kmeans() trong main_pcl.py của salesforce/PCL:
     - φ dùng khoảng cách L2 (KHÔNG bình phương) trung bình tới centroid chưa chuẩn hóa;
     - cụm có <= 1 điểm lấy φ = max φ; φ cắt về [P10, P90]; rồi φ = τ * φ / mean(φ);
     - centroid được L2-chuẩn hóa SAU khi tính φ, và dùng bản chuẩn hóa trong loss.
@@ -116,12 +116,16 @@ def compute_density(
     else:
         phi = torch.ones_like(phi)
 
-    if clamp_percentiles is not None and k > 2:
+    if clamp_percentiles is not None and k > 1:
         lo = torch.quantile(phi, clamp_percentiles[0] / 100.0).item()
         hi = torch.quantile(phi, clamp_percentiles[1] / 100.0).item()
         phi = phi.clamp(min=lo, max=hi)
 
-    return tau * phi / phi.mean().clamp_min(1e-8)
+    if tau <= 0:
+        raise ValueError("tau must be positive")
+    # Zero spread: a uniform floor gives exactly tau if all clusters collapse.
+    phi = phi.clamp_min(torch.finfo(phi.dtype).eps)
+    return tau * (phi / phi.mean())
 
 
 # =============================================================================
@@ -136,6 +140,7 @@ def run_kmeans(
         n_iters: int = 20,
         seed: int = 0,
         clamp_percentiles: Optional[Sequence[float]] = (10, 90),
+        n_init: int = 5,
 ) -> List[ClusterResult]:
     """
     Args:
@@ -144,6 +149,8 @@ def run_kmeans(
     Returns:
         Danh sách ClusterResult, cùng thứ tự với num_clusters.
     """
+    if n_init < 1:
+        raise ValueError("n_init must be positive")
     x = F.normalize(features.float(), dim=1)
     gen = torch.Generator()
     gen.manual_seed(seed)
@@ -151,8 +158,15 @@ def run_kmeans(
     results = []
     for k in num_clusters:
         k = int(min(max(k, 1), x.shape[0]))
-        centroids_raw = kmeans(x, k, n_iters=n_iters, generator=gen)
-        assign, dist = _assign(x, centroids_raw)
+        # Like FAISS nredo: keep the run with lowest squared L2 distortion.
+        best = None
+        for _ in range(n_init):
+            centers = kmeans(x, k, n_iters=n_iters, generator=gen)
+            labels, distances = _assign(x, centers)
+            inertia = distances.square().sum().item()
+            if best is None or inertia < best[0]:
+                best = (inertia, centers, labels, distances)
+        _, centroids_raw, assign, dist = best
         density = compute_density(assign, dist, k, tau, alpha, clamp_percentiles)
         results.append(ClusterResult(
             num_clusters=k,

@@ -7,6 +7,7 @@ lọc về các lớp chung và chuẩn hóa shape về (N, C, T).
 ===============================================================================
 """
 
+import hashlib
 from pathlib import Path
 from typing import Tuple, Union
 
@@ -32,3 +33,11 @@ def load_data(path: Union[str, Path], num_classes: int = 5) -> Tuple[torch.Tenso
         samples = samples.permute(0, 2, 1).contiguous()
 
     return samples, labels
+
+def data_sha256(path: Union[str, Path]) -> str:
+    """Fingerprint the processed split recorded alongside a checkpoint."""
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()

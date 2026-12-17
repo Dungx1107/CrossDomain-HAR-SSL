@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Union
 
 import torch
 
+from utils.data_io import data_sha256
 from config.methods.crosshar_config import CrossHARConfig
 from models.encoders.builder import build_encoder
 from utils.complexity import ComplexityAnalyzer
@@ -47,6 +48,7 @@ def build_config(
     """Tạo dict config đầy đủ để tái lập + audit."""
     cfg = {
         "data_path": str(data_path) if data_path is not None else None,
+        "source_train_sha256": data_sha256(data_path) if data_path is not None else None,
         "train_samples": train_samples,
         "val_samples": val_samples,
         "in_channels": in_channels,
@@ -56,6 +58,18 @@ def build_config(
         "feature_length": feature_length,
         "mask_ratio": mask_ratio,
         "temperature": temperature,
+        "implementation_version": "shared_masked_views_v2",
+        "input_normalization": "channel_instance_norm",
+        "alpha_stage_a": 1.0,
+        "reconstruction_head": "linear_gelu_layernorm_linear",
+        "contrastive_head": "context_token_transformer",
+        "masked_views_shared_between_losses": True,
+        "mask_replacement": "per_view_sample_bernoulli_zero_or_keep",
+        "mask_prob": CrossHARConfig.MASK_PROB,
+        "replace_prob": CrossHARConfig.REPLACE_PROB,
+        "online_augmentations": True,
+        "strong_view_jitter_sigma": 0.01,
+        "strong_view_max_segments": 8,
         "alpha": CrossHARConfig.ALPHA,
         "beta_stage_b": CrossHARConfig.BETA,
         "grad_clip_max_norm": CrossHARConfig.GRAD_CLIP_MAX_NORM,
@@ -109,7 +123,7 @@ def save_training_outputs(
     """Sau khi train xong: lưu CSV loss, vẽ đường cong loss, đo độ phức tạp encoder."""
     target_dir = Path(target_dir)
 
-    save_history_csv(history, target_dir / "pretrain_loss_history.csv")
+    save_history_csv(history, target_dir / "history.csv")
     PlottingUtils.plot_crosshar_loss_history(
         history, target_dir / "pretrain_loss_curve.png",
         title=f"{backbone_type.upper()} on {dataset_name}",

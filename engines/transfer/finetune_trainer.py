@@ -211,6 +211,7 @@ def train_and_eval_finetune(
         complexity_info, best_val_f1, test_metrics, total_train_time_sec, epochs,
         inference_time_info, training_history
     )
+    metadata["input_normalization"] = "channel_instance_norm" if model.normalize_input else "none"
     ckpt_size = save_checkpoint_and_metadata(save_model_path, best_model_state, metadata)
     metadata["model_complexity"]["checkpoint_size_kb"] = ckpt_size
 

@@ -1,0 +1,263 @@
+"""Run one method's smoke test, then source pretrain → cross-domain fine-tuning."""
+
+import argparse
+import csv
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+import torch
+from config.data_paths import DATA_ROOT
+from config.datasets.registry import DATASETS
+from utils.checkpoint_paths import cross_k_shot_dir, get_output_root, run_component, ssl_checkpoint_path
+from utils.data_io import data_sha256
+
+BACKBONES = ("standard", "tstcc", "cnn_transformer", "cnn_lstm", "vit_1d")
+EPOCHS = {"tstcc": 60, "swav": 40, "crosshar": 60}
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("method", choices=EPOCHS)
+    parser.add_argument("--run-id", default="benchmark_v1", type=run_component)
+    parser.add_argument("--smoke-only", action="store_true")
+    parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
+    parser.add_argument("--backbones", nargs="+", choices=BACKBONES, default=list(BACKBONES))
+    parser.add_argument("--domains", nargs="+", choices=DATASETS, default=list(DATASETS))
+    parser.add_argument("--pretrain-epochs", type=int)
+    parser.add_argument("--pretrain-batch", type=int, default=64)
+    parser.add_argument("--warmup-msm-epochs", type=int, default=15)
+    parser.add_argument("--finetune-epochs", type=int, default=40)
+    parser.add_argument("--finetune-batch", type=int, default=16)
+    parser.add_argument("--pretrain-seed", type=int, default=42)
+    parser.add_argument("--seeds", nargs="+", type=int, default=[42, 100, 2024, 7, 99])
+    parser.add_argument("--shots", nargs="+", type=int, default=[10, 20, 30, 50, 80, 100])
+    args = parser.parse_args()
+    if args.pretrain_epochs is None:
+        args.pretrain_epochs = EPOCHS[args.method]
+    if min(args.pretrain_epochs, args.finetune_epochs, args.finetune_batch) < 1 or args.pretrain_batch < 2:
+        parser.error("Epochs and fine-tune batch must be positive; pretrain batch must be at least 2.")
+    if args.method == "crosshar" and not args.smoke_only:
+        if not 1 <= args.warmup_msm_epochs < args.pretrain_epochs:
+            parser.error("CrossHAR needs 1 <= --warmup-msm-epochs < --pretrain-epochs.")
+    if len(args.domains) < 2:
+        parser.error("Select at least two domains.")
+    if any(len(set(values)) != len(values) for values in (args.domains, args.backbones, args.shots, args.seeds)):
+        parser.error("Domains, backbones, k-shot values and seeds must not contain duplicates.")
+    if any(k < 1 or k > 100 for k in args.shots) or min(args.pretrain_seed, *args.seeds) < 0:
+        parser.error("Shots must be in [1, 100] and seeds must be nonnegative.")
+    if args.device == "auto":
+        args.device = "cuda" if torch.cuda.is_available() else "cpu"
+    if args.device == "cuda" and not torch.cuda.is_available():
+        parser.error("CUDA unavailable. Enable a GPU accelerator or choose --device cpu.")
+    return args
+
+
+def commands(args):
+    def pretrain(source, backbone, tag, *, smoke=False):
+        epochs = (2 if args.method == "crosshar" else 1) if smoke else args.pretrain_epochs
+        cmd = [
+            f"scripts/02_pretrain_ssl/run_pretrain_{args.method}.py",
+            "--datasets", source, "--backbone", backbone, "--tag", tag,
+            "--epochs", str(epochs), "--batch_size", str(8 if smoke else args.pretrain_batch),
+            "--seed", str(args.pretrain_seed),
+        ]
+        if args.method == "swav":
+            cmd.extend(["--device", args.device, "--num_workers", "0" if smoke or args.device == "cpu" else "2"])
+        elif args.method == "crosshar":
+            cmd.extend(["--warmup_msm_epochs", str(1 if smoke else args.warmup_msm_epochs)])
+        return cmd, epochs
+
+    def transfer(source, target, backbone, tag, *, smoke=False):
+        shots, seeds = ([10], [args.seeds[0]]) if smoke else (args.shots, args.seeds)
+        cmd = [
+            "scripts/03_cross_domain/run_few_shot.py",
+            "--method", args.method, "--backbone", backbone, "--pairs", f"{source}:{target}",
+            "--pretrain_tag", tag, "--eval_run", tag,
+            "--epochs", str(1 if smoke else args.finetune_epochs),
+            "--batch_size", str(16 if smoke else args.finetune_batch),
+            "--freeze_modes", "none", "--k_shots", *map(str, shots), "--seeds", *map(str, seeds),
+        ]
+        return cmd, shots, seeds
+
+    return pretrain, transfer
+
+
+def launch(cmd, env, log):
+    log.parent.mkdir(parents=True, exist_ok=True)
+    command = [sys.executable, "-u", *cmd]
+    with log.open("a", encoding="utf-8") as stream:
+        print(f"\n$ {subprocess.list2cmdline(command)}", file=stream, flush=True)
+        with subprocess.Popen(
+            command, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, errors="replace",
+        ) as process:
+            for line in process.stdout:
+                print(line, end="", flush=True)
+                stream.write(line)
+            if process.wait():
+                raise RuntimeError(f"Command exited {process.returncode}; see {log}")
+
+
+def verify_pretrain(checkpoint, epochs):
+    if checkpoint.stat().st_size == 0:
+        raise ValueError(f"Empty checkpoint: {checkpoint}")
+    manifest = json.loads((checkpoint.parent / "manifest.json").read_text(encoding="utf-8"))
+    with (checkpoint.parent / "history.csv").open(encoding="utf-8") as stream:
+        history = list(csv.DictReader(stream))
+    if manifest["epochs"] != epochs or [int(row["epoch"]) for row in history] != list(range(1, epochs + 1)):
+        raise ValueError(f"Incomplete training history: {checkpoint.parent}")
+    for row in history:
+        for key, value in row.items():
+            if key in {"loss_total", "train_loss_total", "val_loss_total"} and not math.isfinite(float(value)):
+                raise ValueError(f"Non-finite {key}: {checkpoint.parent}")
+
+
+def verify_transfer(directory, shots, seeds):
+    for k in shots:
+        result = directory / f"k{k:03d}" / "full_ft"
+        summary = json.loads((result / "summary.json").read_text(encoding="utf-8"))
+        if (
+            summary["k_value"] != k
+            or summary["num_seeds_tested"] != len(seeds)
+            or not math.isfinite(summary["overall_metrics"]["macro_f1_mean"])
+        ):
+            raise ValueError(f"Incomplete/non-finite summary: {result}")
+        for seed in seeds:
+            folder = result / "seeds" / str(seed)
+            metrics = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))
+            if metrics["train_samples_used"] != 5 * k or (folder / "model_last.pt").stat().st_size == 0:
+                raise ValueError(f"Incomplete seed result: {folder}")
+
+
+def copy_smoke_split(path, smoke_root, per_class):
+    data = torch.load(path, map_location="cpu", weights_only=True)
+    labels = data["labels"].reshape(-1)
+    indices = torch.cat([torch.where(labels == label)[0][:per_class] for label in range(5)])
+    if len(indices) == 0:
+        raise ValueError(f"No usable windows for smoke test: {path}")
+    output = smoke_root / path.relative_to(DATA_ROOT)
+    output.parent.mkdir(parents=True, exist_ok=True)
+    subset = {key: data[key][indices] for key in ("samples", "labels", "subjects") if key in data}
+    torch.save(subset, output)
+
+
+def smoke_test(args, env, log_dir):
+    source, target = args.domains[:2]
+    backbone = args.backbones[0]
+    pretrain, transfer = commands(args)
+    # Smoke artifacts never enter the benchmark's checkpoint/report trees.
+    with tempfile.TemporaryDirectory(prefix="smoke-", dir=log_dir) as tmp:
+        smoke_root = Path(tmp)
+        data, output = smoke_root / "data", smoke_root / "output"
+        splits = [(source, "train"), (target, "train"), (target, "test")]
+        if args.method == "crosshar":
+            splits.append((source, "val"))
+        for domain, split in splits:
+            copy_smoke_split(DATASETS[domain][split], data, per_class=16)
+        smoke_env = {**env, "HAR_DATA_ROOT": str(data), "HAR_OUTPUT_ROOT": str(output)}
+        cmd, epochs = pretrain(source, backbone, "smoke", smoke=True)
+        launch(cmd, smoke_env, log_dir / "smoke_pretrain.log")
+        verify_pretrain(ssl_checkpoint_path(output, args.method, source, backbone, "smoke"), epochs)
+        cmd, shots, seeds = transfer(source, target, backbone, "smoke", smoke=True)
+        launch(cmd, smoke_env, log_dir / "smoke_cross.log")
+        verify_transfer(cross_k_shot_dir(output, source, target, args.method, backbone, "smoke"), shots, seeds)
+    print(f"SMOKE PASS: {args.method} / {backbone} / {source} → {target}", flush=True)
+
+
+def run_job(cmd, env, output_dir, job_dir, log_file, verify):
+    relative_output = output_dir.relative_to(env["HAR_OUTPUT_ROOT"])
+    key = hashlib.sha256(relative_output.as_posix().encode()).hexdigest()[:20]
+    started = job_dir / f"{key}.started"
+    complete = job_dir / f"{key}.complete"
+    if complete.is_file():
+        verify()
+        print(f"SKIP completed: {output_dir}", flush=True)
+        return
+    if output_dir.exists():
+        if not started.is_file():
+            raise FileExistsError(f"Output was not created by this run: {output_dir}. Choose another --run-id.")
+        archive = Path(tempfile.mkdtemp(prefix=f"interrupted-{key}-", dir=job_dir))
+        output_dir.rename(archive / output_dir.name)
+        print(f"Preserved interrupted output in {archive}", flush=True)
+    started.touch()
+    launch(cmd, env, log_file)
+    verify()
+    complete.touch()
+
+
+def check_data(args):
+    domains = args.domains[:2] if args.smoke_only else args.domains
+    splits = ("train", "val", "test") if args.method == "crosshar" else ("train", "test")
+    files = {
+        f"{domain}/{split}": DATASETS[domain][split]
+        for domain in domains for split in splits
+    }
+    missing = [str(path) for path in files.values() if not path.is_file()]
+    if missing:
+        raise FileNotFoundError("Set HAR_DATA_ROOT to the directory containing processed/. Missing:\n" + "\n".join(missing))
+    return files
+
+
+def main():
+    args = parse_args()
+    files = check_data(args)
+    output = get_output_root().resolve()
+    log_dir = output / "benchmark_logs" / args.method / args.run_id
+    log_dir.mkdir(parents=True, exist_ok=True)
+    env = {
+        **os.environ, "HAR_OUTPUT_ROOT": str(output), "HAR_DATA_ROOT": str(DATA_ROOT),
+        "MPLBACKEND": "Agg", "OMP_NUM_THREADS": os.environ.get("OMP_NUM_THREADS", "2"),
+    }
+    if args.device == "cpu":
+        env["CUDA_VISIBLE_DEVICES"] = ""
+    print(f"{args.method}: device={args.device}, data={DATA_ROOT}, output={output}, run={args.run_id}", flush=True)
+    with (log_dir / ".lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise RuntimeError(f"This method/run is already active: {log_dir}") from exc
+        if not args.smoke_only:
+            manifest = {**vars(args), "data": {key: data_sha256(path) for key, path in files.items()}}
+            plan_path = log_dir / "plan.json"
+            if plan_path.is_file() and json.loads(plan_path.read_text(encoding="utf-8")) != manifest:
+                raise ValueError("This run ID has a different configuration or data. Choose another --run-id.")
+            temporary_plan = plan_path.with_suffix(".tmp")
+            temporary_plan.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+            temporary_plan.replace(plan_path)
+        smoke_test(args, env, log_dir)
+        if args.smoke_only:
+            return
+        jobs = log_dir / "jobs"
+        jobs.mkdir(exist_ok=True)
+        pretrain, transfer = commands(args)
+        for backbone in args.backbones:
+            for source in args.domains:
+                checkpoint = ssl_checkpoint_path(output, args.method, source, backbone, args.run_id)
+                cmd, epochs = pretrain(source, backbone, args.run_id)
+                run_job(cmd, env, checkpoint.parent, jobs, log_dir / backbone / f"{source}_pretrain.log",
+                        lambda: verify_pretrain(checkpoint, epochs))
+                for target in args.domains:
+                    if target == source:
+                        continue
+                    directory = cross_k_shot_dir(output, source, target, args.method, backbone, args.run_id)
+                    cmd, shots, seeds = transfer(source, target, backbone, args.run_id)
+                    run_job(cmd, env, directory, jobs, log_dir / backbone / f"{source}_to_{target}.log",
+                            lambda: verify_transfer(directory, shots, seeds))
+    print(f"FULL PASS: {args.method} / {args.run_id}", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, RuntimeError, ValueError, KeyError) as error:
+        sys.exit(f"ERROR: {error}")

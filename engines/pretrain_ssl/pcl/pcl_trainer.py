@@ -47,7 +47,8 @@ from models.encoders.builder import build_encoder
 from models.ssl.pcl.clustering import ClusterResult, cluster_stats, run_kmeans
 from models.ssl.pcl.pcl_model import PCLModel
 from engines.pretrain_ssl.pcl import pcl_reporting as rep
-from utils.checkpoint_paths import ssl_checkpoint_name, ssl_checkpoint_dir, get_output_root
+from utils.reproducibility import seed_everything, dataloader_seed_kwargs
+from utils.checkpoint_paths import SSL_ENCODER_NAME, ssl_checkpoint_dir, get_output_root
 from utils.hardware import print_gpu_status
 
 METHOD_NAME = "pcl"  # checkpoints/ssl_pretrain/pcl/<dataset>/<backbone>_<tag>/
@@ -96,7 +97,7 @@ def _load_labels(data_path, expected_n: int) -> Optional[np.ndarray]:
 # =============================================================================
 # 2. DỰNG CÁC THÀNH PHẦN
 # =============================================================================
-def _build_loader(dataset: PCLDatasetWrapper, batch_size: int, num_workers: int, device: str) -> DataLoader:
+def _build_loader(dataset: PCLDatasetWrapper, batch_size: int, num_workers: int, device: str, seed: int = 42) -> DataLoader:
     """
     DataLoader trả (x_weak, x_strong, idx).
     [LƯU Ý] drop_last=True (khi dataset >= 1 batch): batch cuối nhỏ làm queue/BN kém ổn định.
@@ -110,6 +111,7 @@ def _build_loader(dataset: PCLDatasetWrapper, batch_size: int, num_workers: int,
         num_workers=use_workers,
         pin_memory=(device == "cuda"),
         persistent_workers=(use_workers > 0),
+        **dataloader_seed_kwargs(seed),
     )
 
 
@@ -165,7 +167,7 @@ def _e_step(model: PCLModel, samples: torch.Tensor, num_clusters: Sequence[int],
     return run_kmeans(
         feats, num_clusters,
         tau=PCLConfig.TAU, alpha=PCLConfig.ALPHA, n_iters=PCLConfig.KMEANS_ITERS,
-        seed=seed, clamp_percentiles=PCLConfig.DENSITY_CLAMP_PERCENTILES,
+        n_init=PCLConfig.KMEANS_N_INIT, seed=seed, clamp_percentiles=PCLConfig.DENSITY_CLAMP_PERCENTILES,
     )
 
 
@@ -246,19 +248,18 @@ def train_pcl_encoder(
 ) -> None:
     device = str(device)
     ckpt_dir = ssl_checkpoint_dir(get_output_root(), METHOD_NAME, dataset_name, backbone_type, tag=tag)
-    ckpt_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint_name = ssl_checkpoint_name(METHOD_NAME, backbone_type, dataset_name)
+    ckpt_dir.mkdir(parents=True, exist_ok=False)
+    checkpoint_name = SSL_ENCODER_NAME
     checkpoint_path = ckpt_dir / checkpoint_name
 
-    torch.manual_seed(seed)
-    np.random.seed(seed)  # pipeline augmentation dùng numpy
+    seed_everything(seed)
 
     # ---- Dữ liệu ---------------------------------------------------------------------
     dataset = PCLDatasetWrapper(data_path)
     total_samples = len(dataset)
     raw_samples = dataset.raw_samples()           # (N, C, T) mẫu gốc cho E-step
     labels = _load_labels(data_path, total_samples)  # chỉ để theo dõi NMI
-    loader = _build_loader(dataset, batch_size, num_workers, device)
+    loader = _build_loader(dataset, batch_size, num_workers, device, seed=seed)
 
     ks = _resolve_num_clusters(total_samples, num_clusters)
     queue_size = min(queue_size, total_samples)
@@ -266,7 +267,7 @@ def train_pcl_encoder(
 
     # ---- Model, loss, optimizer ---------------------------------------------------------
     model = _build_model(backbone_type, in_channels, queue_size, device)
-    criterion = ProtoNCELoss(tau=PCLConfig.TAU).to(device)
+    criterion = ProtoNCELoss(tau=PCLConfig.TAU, mode=PCLConfig.PROTO_MODE).to(device)
     optimizer = _build_optimizer(model, learning_rate)
 
     rep.print_header(dataset_name, data_path, ckpt_dir, backbone_type, epochs, batch_size,
@@ -279,7 +280,7 @@ def train_pcl_encoder(
             num_clusters=ks, queue_size=queue_size, num_workers=num_workers,
             ckpt_dir=ckpt_dir, checkpoint_name=checkpoint_name, device=device, seed=seed,
         ),
-        ckpt_dir / "config.json",
+        ckpt_dir / "manifest.json",
     )
     if epochs <= warmup_epochs:
         print("   ⚠️ epochs <= warmup_epochs: sẽ KHÔNG có pha ProtoNCE (chỉ InfoNCE).")

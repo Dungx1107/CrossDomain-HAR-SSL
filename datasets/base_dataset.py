@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Tuple, Union
 import torch
 from torch.utils.data import Dataset, DataLoader
+from utils.reproducibility import dataloader_seed_kwargs
 
 
 class BaseHARDataset(Dataset):
@@ -107,7 +108,8 @@ def get_har_dataloaders(
         data_dir: Union[str, Path],
         batch_size: int = 64,
         train_fraction: float = 1.0,
-        num_workers: int = 0
+        num_workers: int = 0,
+        seed: int = 42,
 ) -> Tuple[DataLoader, DataLoader, DataLoader]:
     """
     Hàm tạo DataLoader dùng chung cho Train/Val/Test.
@@ -127,7 +129,7 @@ def get_har_dataloaders(
     # 1. Tạo 3 dataset: Train, Val, Test
     # ============================================================
     # Train: có thể cắt fraction (few-shot)
-    train_ds = BaseHARDataset(data_dir / "train.pt", fraction=train_fraction)
+    train_ds = BaseHARDataset(data_dir / "train.pt", fraction=train_fraction, seed=seed)
 
     # Val và Test: luôn giữ 100% dữ liệu để đánh giá đúng
     val_ds = BaseHARDataset(data_dir / "val.pt", fraction=1.0)
@@ -141,21 +143,24 @@ def get_har_dataloaders(
         batch_size=batch_size,
         shuffle=True,  # Xáo trộn để training tốt hơn
         drop_last=True if len(train_ds) >= batch_size else False,  # Bỏ batch cuối nếu không đủ
-        num_workers=num_workers
+        num_workers=num_workers,
+        **dataloader_seed_kwargs(seed),
     )
     val_loader = DataLoader(
         val_ds,
         batch_size=batch_size,
         shuffle=False,  # Validation không cần xáo trộn
         drop_last=False,
-        num_workers=num_workers
+        num_workers=num_workers,
+        **dataloader_seed_kwargs(seed),
     )
     test_loader = DataLoader(
         test_ds,
         batch_size=batch_size,
         shuffle=False,
         drop_last=False,
-        num_workers=num_workers
+        num_workers=num_workers,
+        **dataloader_seed_kwargs(seed),
     )
 
     return train_loader, val_loader, test_loader
@@ -165,7 +170,8 @@ def get_har_all_loader(
         data_dir: Union[str, Path],
         batch_size: int = 64,
         shuffle: bool = True,
-        num_workers: int = 0
+        num_workers: int = 0,
+        seed: int = 42,
 ) -> DataLoader:
     """
     Nạp toàn bộ dataset_all.pt (gộp cả Train + Val + Test).
@@ -189,5 +195,6 @@ def get_har_all_loader(
         batch_size=batch_size,
         shuffle=shuffle,
         drop_last=True if len(all_ds) >= batch_size else False,
-        num_workers=num_workers
+        num_workers=num_workers,
+        **dataloader_seed_kwargs(seed),
     )

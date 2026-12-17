@@ -9,7 +9,7 @@ MODULE: TS-TCC x SwAV HYBRID MODEL
 Luồng:
     x_weak, x_strong (B, 6, 128)
         -> TSTCCEncoder            -> z_w, z_s            (B, 128, 18)
-        -> TC 2 chiều (cùng t)     -> loss_tc, c_w, c_s   (B, 32)  [chưa L2-norm]
+        -> TC 2 chiều (t độc lập)     -> loss_tc, c_w, c_s   (B, 32)  [chưa L2-norm]
         -> L2-normalize            -> cos_w, cos_s = c @ proto.T   (B, K)
         -> Sinkhorn(cos) làm target, softmax(cos / tau) làm prediction
         -> loss_swav (swap)
@@ -19,8 +19,12 @@ Luồng:
 ===============================================================================
 """
 
+from typing import Optional
+
 import torch
 import torch.nn as nn
+from models.ssl.swav.swav_model import prototype_weights
+from models.ssl.tstcc.settings import resolve_tc_timesteps
 import torch.nn.functional as F
 
 from models.encoders.tstcc_encoder import TSTCCEncoder
@@ -36,7 +40,7 @@ class TSTCCSwAVModel(nn.Module):
         encoder: nn.Module = None,
         in_channels: int = 6,
         feature_dim: int = 128,
-        timesteps: int = 3,
+        timesteps: Optional[int] = None,
         tc_hidden_dim: int = 64,
         tc_depth: int = 4,
         tc_heads: int = 4,
@@ -62,7 +66,6 @@ class TSTCCSwAVModel(nn.Module):
         tc_lstm_layers: số lớp LSTM khi tc_type='lstm' (tc_depth/heads/mlp_dim bị bỏ qua).
         """
         super().__init__()
-        self.timesteps = timesteps
         self.tau = tau
         self.epsilon = epsilon
         self.sinkhorn_iters = sinkhorn_iters
@@ -77,6 +80,9 @@ class TSTCCSwAVModel(nn.Module):
             kernel_size=8,
             dropout=0.35,
         )
+
+        timesteps = resolve_tc_timesteps(self.encoder, timesteps, in_channels)
+        self.timesteps = timesteps
 
         self.tc_type = tc_type
         if tc_type == "transformer":
@@ -111,21 +117,21 @@ class TSTCCSwAVModel(nn.Module):
         self.last_stats = {}
 
     def forward(self, x_weak: torch.Tensor, x_strong: torch.Tensor):
-        z_w = self.encoder(x_weak)      # (B, 128, 18)
-        z_s = self.encoder(x_strong)    # (B, 128, 18)
+        z_w = F.normalize(self.encoder(x_weak), dim=1)      # (B, 128, 18)
+        z_s = F.normalize(self.encoder(x_strong), dim=1)    # (B, 128, 18)
 
-        # Một mốc t dùng chung cho cả hai chiều (giống TSTCCModel)
+        # Independent draws; the two cutoffs can coincide.
         seq_len = z_w.shape[2]
-        t_samples = torch.randint(self.min_t, seq_len - self.timesteps, size=(1,)).item()
+        t_w, t_s = torch.randint(self.min_t, seq_len - self.timesteps, (2,)).tolist()
 
-        loss_tc1, c_w, _ = self.tc(z_w, z_s, t_samples=t_samples)
-        loss_tc2, c_s, _ = self.tc(z_s, z_w, t_samples=t_samples)
+        loss_tc1, c_w, _ = self.tc(z_w, z_s, t_samples=t_w)
+        loss_tc2, c_s, _ = self.tc(z_s, z_w, t_samples=t_s)
         loss_tc = loss_tc1 + loss_tc2
 
         # ---- SwAV trên context vector ----
         ec_w = F.normalize(c_w, dim=-1, p=2)                  # (B, 32)
         ec_s = F.normalize(c_s, dim=-1, p=2)
-        protos = F.normalize(self.prototypes, dim=-1, p=2)    # (K, 32), CÓ gradient
+        protos = prototype_weights(self.prototypes, self.training)
 
         cos_w = ec_w @ protos.t()                             # (B, K), cosine thô
         cos_s = ec_s @ protos.t()
@@ -154,7 +160,7 @@ class TSTCCSwAVModel(nn.Module):
             entropy = -(usage * torch.log(usage + 1e-12)).sum()          # tối đa = ln(K)
             counts = torch.bincount(cos_w.argmax(dim=1), minlength=self.prototypes.shape[0])
             self.last_stats = {
-                "t_samples": t_samples,
+                "t_samples": (t_w, t_s),
                 "proto_entropy": entropy,
                 "proto_used": (counts > 0).sum().float(),
             }

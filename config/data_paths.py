@@ -38,7 +38,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 # - Trên local, biến này không tồn tại -> IS_KAGGLE = False.
 IS_KAGGLE = "KAGGLE_KERNEL_RUN_TYPE" in os.environ
 
-if IS_KAGGLE:
+if os.environ.get("HAR_DATA_ROOT"):
+    DATA_ROOT = Path(os.environ["HAR_DATA_ROOT"]).expanduser().resolve()
+elif IS_KAGGLE:
     # Trên Kaggle: dữ liệu nằm trong /kaggle/input/... (read-only).
     # Đường dẫn này cố định theo dataset bạn upload lên Kaggle.
     DATA_ROOT = Path("/kaggle/input/datasets/nguyendung009/har-data")

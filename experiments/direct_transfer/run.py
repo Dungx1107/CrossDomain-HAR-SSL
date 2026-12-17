@@ -9,7 +9,6 @@ import fcntl
 import hashlib
 import json
 from pathlib import Path
-import random
 import sys
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -117,7 +116,6 @@ def group_lock(folder):
 
 
 def run_group(args, job, paths, hashes):
-    import numpy as np
     import torch
     from torch.utils.data import DataLoader, TensorDataset
     from engines.evaluation.few_shot_report import evaluate_model, save_k_shot_report
@@ -125,6 +123,7 @@ def run_group(args, job, paths, hashes):
     from models.encoders.builder import build_encoder
     from models.har_classifier import HARClassifier
     from utils.data_io import load_data
+    from utils.reproducibility import seed_everything, dataloader_seed_kwargs
     from utils.sampling import sample_k_shot
 
     source, budget, mode = job['source'], job['budget'], job['mode']
@@ -142,7 +141,8 @@ def run_group(args, job, paths, hashes):
         'ssl_checkpoint': hashes[job['checkpoint']],
         'source_train': hashes[paths[source]['train']],
         'test_data': {d: hashes[paths[d]['test']] for d in DOMAINS},
-        'lp_semantics': 'Frozen parameters; existing trainer keeps BatchNorm in train mode',
+        'lp_semantics': 'Strict LP: frozen encoder parameters, BN statistics and dropout',
+        'seed_policy': 'python_numpy_torch_per_fit_loader_rng_v1',
     }
     with group_lock(folder):
         manifest_path = folder / 'manifest.json'
@@ -166,22 +166,21 @@ def run_group(args, job, paths, hashes):
             if set(completed) == set(DOMAINS) and model_path.is_file() and metadata_path.is_file():
                 print(f'RESUME: {job["method"]}/{source}/{budget_name}/{protocol}/seed={seed}')
             else:
-                random.seed(seed)
-                np.random.seed(seed)
-                torch.manual_seed(seed)
-                if torch.cuda.is_available():
-                    torch.cuda.manual_seed_all(seed)
+                seed_everything(seed)
                 if model_path.is_file() and metadata_path.is_file():
-                    model = HARClassifier(encoder=build_encoder('standard', 6), num_classes=5).to(args.device)
+                    model = HARClassifier(encoder=build_encoder('standard', 6), num_classes=5,
+                                          normalize_input=job['method'] == 'crosshar').to(args.device)
                     model.load_state_dict(torch.load(model_path, map_location=args.device, weights_only=True), strict=True)
                     metadata = json.loads(metadata_path.read_text())
                 else:
                     # Drop partial evaluations if training was not committed successfully.
                     completed = {}
                     train_x, train_y = (source_x, source_y) if budget == 'all' else sample_k_shot(source_x, source_y, int(budget), seed, 5)
-                    train_loader = DataLoader(TensorDataset(train_x, train_y), batch_size=min(args.batch_size, len(train_y)), shuffle=True)
+                    train_loader = DataLoader(TensorDataset(train_x, train_y), batch_size=min(args.batch_size, len(train_y)), shuffle=True,
+                                              **dataloader_seed_kwargs(seed))
                     test_x, test_y = load_data(paths[source]['test'], 5)
-                    source_test = DataLoader(TensorDataset(test_x, test_y), batch_size=args.eval_batch_size, shuffle=False)
+                    source_test = DataLoader(TensorDataset(test_x, test_y), batch_size=args.eval_batch_size, shuffle=False,
+                                             **dataloader_seed_kwargs(0))
                     _, _, model, metadata = train_and_eval_finetune(
                         train_loader=train_loader, val_loader=None, test_loader=source_test,
                         encoder_checkpoint_path=job['checkpoint'], encoder=build_encoder('standard', 6),

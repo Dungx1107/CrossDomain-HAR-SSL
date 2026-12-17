@@ -13,23 +13,22 @@ MODULE: TS-TCC + MULTI-LAYER LSTM ENCODER (Zou et al., 2022 - cải tiến #2)
           -> [Conv-BN-ReLU-MaxPool]           -> LSTM -> z
 
 Cách làm: TÁI DÙNG nguyên 3 khối conv của `TSTCCEncoder` (cùng kernel, padding,
-MaxPool, dropout) nên phần Conv khớp 100% với TS-TCC gốc; chỉ chèn thêm LSTM.
+dropout); bỏ padding ở MaxPool riêng cho backbone này để khớp Hình 3.
 
 Input : (B, in_channels, 128)
-Output: (B, feature_dim, 18)   <- CÙNG dạng với TSTCCEncoder
+Output: (B, feature_dim, 16)   <- CÙNG dạng với TSTCCEncoder
 
 Luồng shape (mặc định):
     (B, 6, 128)
-    block1 -> (B, 32, 65)  -> lstm1 (hidden 32)
-    block2 -> (B, 64, 34)  -> lstm2 (hidden 64)
-    block3 -> (B, 128, 18) -> lstm3 (hidden 128)
+    block1 -> (B, 32, 64)  -> lstm1 (hidden 32)
+    block2 -> (B, 64, 32)  -> lstm2 (hidden 64)
+    block3 -> (B, 128, 16) -> lstm3 (hidden 128)
 
 Lưu ý:
     - Encoder có đúng 3 child module (stage1..3), mỗi stage = conv + LSTM, nên khi
       fine-tune `--freeze_modes partial:N` sẽ mở N stage cuối (N <= 3).
     - LSTM MỘT CHIỀU để không rò rỉ thông tin tương lai sang nhánh TC.
-    - Bài báo vẽ chiều dài n/2, n/4, n/8 (=64, 32, 16); ở đây giữ 65, 34, 18 của
-      TS-TCC gốc (MaxPool padding=1) để tương thích timesteps / TC hiện có.
+    - Hình 3: chiều dài giảm theo n/2, n/4, n/8 (=64, 32, 16).
 ===============================================================================
 """
 
@@ -89,6 +88,13 @@ class TSTCCLSTMEncoder(nn.Module):
             stride=stride,
             dropout=dropout,
         )
+        # Even-width padded convolutions add one step. Unpadded stride-2
+        # pooling then gives the halving drawn in Figure 3.
+        for block in (base.conv_block1, base.conv_block2, base.conv_block3):
+            for layer in block:
+                if isinstance(layer, nn.MaxPool1d):
+                    layer.padding = 0
+
         # 3 child module có tham số: stage1..3  ->  freeze 'partial:N' mở N stage cuối
         # (mỗi stage = conv + LSTM), khớp cách model_builder chia "khối" theo named_children().
         self.stage1 = _ConvLSTMStage(base.conv_block1, 32, lstm_layers)
@@ -96,7 +102,7 @@ class TSTCCLSTMEncoder(nn.Module):
         self.stage3 = _ConvLSTMStage(base.conv_block3, feature_dim, lstm_layers)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = self.stage1(x)  # (B, 32, 65)
-        x = self.stage2(x)  # (B, 64, 34)
-        x = self.stage3(x)  # (B, 128, 18)
+        x = self.stage1(x)  # (B, 32, 64)
+        x = self.stage2(x)  # (B, 64, 32)
+        x = self.stage3(x)  # (B, 128, 16)
         return x

@@ -18,7 +18,7 @@ Cấu trúc luồng:
     x_weak, x_strong  (B, 6, 128)
         -> Encoder (TSTCCEncoder)
         -> z_weak, z_strong  (B, 128, 18)
-        -> TC 2 chiều với cùng t_samples
+        -> TC 2 chiều: TS-TCC lấy t độc lập, TCCT dùng t chung
         -> loss_tc = loss_tc_w2s + loss_tc_s2w
         -> context_w, context_s  (B, 32)
         -> NT-Xent  ->  loss_cc
@@ -26,8 +26,12 @@ Cấu trúc luồng:
 ===============================================================================
 """
 
+from typing import Optional
+
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
+from models.ssl.tstcc.settings import resolve_tc_timesteps
 
 from models.encoders.tstcc_encoder import TSTCCEncoder
 from models.ssl.tstcc.tc import TC
@@ -49,7 +53,7 @@ class TSTCCModel(nn.Module):
         encoder: nn.Module = None,
         in_channels: int = 6,
         feature_dim: int = 128,
-        timesteps: int = 6,
+        timesteps: Optional[int] = None,
         tc_hidden_dim: int = 64,
         tc_depth: int = 4,
         tc_heads: int = 4,
@@ -68,7 +72,7 @@ class TSTCCModel(nn.Module):
             encoder       : Backbone (mặc định TSTCCEncoder 3-block).
             in_channels   : Số kênh cảm biến (6).
             feature_dim   : Số kênh đặc trưng encoder (128).
-            timesteps     : K bước tương lai cần dự đoán trong TC (6 theo config HAR).
+            timesteps     : K bước tương lai; None tự suy ra từ backbone (standard=3, tstcc=6).
             tc_hidden_dim : Chiều ẩn Transformer trong TC (64).
             tc_depth      : Số layer Transformer trong TC (4).
             tc_heads      : Số head attention (4).
@@ -87,7 +91,6 @@ class TSTCCModel(nn.Module):
 
         self.lambda1 = lambda1
         self.lambda2 = lambda2
-        self.timesteps = timesteps
 
         # 1. Encoder
         self.encoder = encoder if encoder is not None else TSTCCEncoder(
@@ -98,6 +101,9 @@ class TSTCCModel(nn.Module):
         )
 
         # 2. Temporal Contrasting
+        timesteps = resolve_tc_timesteps(self.encoder, timesteps, in_channels)
+        self.timesteps = timesteps
+
         self.tc_type = tc_type
         if tc_type == "transformer":
             self.tc = TC(
@@ -149,27 +155,21 @@ class TSTCCModel(nn.Module):
         # ---------------------------------------------------------------
         # 1. Encoder: (B, C, T_in) -> (B, feature_dim, T_out)
         # ---------------------------------------------------------------
-        z_weak = self.encoder(x_weak)      # (B, 128, 18)
-        z_strong = self.encoder(x_strong)  # (B, 128, 18)
+        z_weak = self.encoder(x_weak)
+        z_strong = self.encoder(x_strong)
 
-        # ---------------------------------------------------------------
-        # 2. Bốc 1 mốc t_samples duy nhất, dùng chung cho cả 2 chiều
-        # ---------------------------------------------------------------
-        seq_len = z_weak.shape[2]
-        # t_samples là scalar int, nằm trong [0, seq_len - timesteps - 1]
-        t_samples = torch.randint(
-            0, seq_len - self.timesteps, size=(1,)
-        ).item()
-
-        # ---------------------------------------------------------------
-        # 3. Temporal Contrasting 2 chiều (dùng cùng t_samples)
-        # ---------------------------------------------------------------
-        # Chiều 1: Weak -> Strong
-        loss_tc1, context_w, _ = self.tc(z_weak, z_strong, t_samples=t_samples)
-
-        # Chiều 2: Strong -> Weak
-        loss_tc2, context_s, _ = self.tc(z_strong, z_weak, t_samples=t_samples)
-
+        if self.tc_type == "contrastive_transformer":
+            # Zou et al., Algorithm 1: split both views at the same cutoff.
+            # Eq. (3) uses dot products of the encoder latents.
+            t = torch.randint(0, z_weak.size(-1) - self.timesteps, (1,)).item()
+            loss_tc1, context_w, _ = self.tc(z_weak, z_strong, t_samples=t)
+            loss_tc2, context_s, _ = self.tc(z_strong, z_weak, t_samples=t)
+        else:
+            # Original TS-TCC: normalize channels and let each direction draw t.
+            z_weak = F.normalize(z_weak, dim=1)
+            z_strong = F.normalize(z_strong, dim=1)
+            loss_tc1, context_w, _ = self.tc(z_weak, z_strong)
+            loss_tc2, context_s, _ = self.tc(z_strong, z_weak)
         loss_tc = loss_tc1 + loss_tc2
 
         # ---------------------------------------------------------------

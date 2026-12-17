@@ -3,12 +3,17 @@ import numpy as np
 import math
 
 
-def print_summary_pivot_clean_by_pair(df_or_path):
+def _backbone_labels(df):
+    if {"Variant", "Eval_Run"}.issubset(df.columns):
+        df = df.copy()
+        df["Backbone"] = df["Variant"].fillna("legacy") + "/" + df["Backbone"] + "/" + df["Eval_Run"].fillna("legacy")
+    return df
+
+
+def print_summary_by_pair(df_or_path):
     """
     In bảng tổng kết F1-Score (Macro) CHIA THEO TỪNG CẶP CHUYỂN GIAO (Source ➔ Target).
-    Chỉ lấy các backbone có chứa chữ 'clean'.
     Sắp xếp Shots tăng dần. Đánh dấu * vào kết quả tốt nhất mỗi hàng.
-    Tên cột (Backbone) tự động tách thành 3 dòng dựa trên cụm 'clean_train'.
     """
     # 1. Đọc dữ liệu
     if isinstance(df_or_path, str):
@@ -22,13 +27,10 @@ def print_summary_pivot_clean_by_pair(df_or_path):
     if 'F1_Mean' not in df.columns:
         print("⚠️ DataFrame không có cột 'F1_Mean'.")
         return None
-    df_pivot = df[df['F1_Mean'] > 0]
-
-    # 3. Lọc chỉ backbone có chữ 'clean'
-    df_pivot = df_pivot[df_pivot['Backbone'].str.contains('clean', case=False, na=False)]
+    df_pivot = _backbone_labels(df[df['F1_Mean'] > 0]).copy()
 
     if df_pivot.empty:
-        print("⚠️ Không có dữ liệu F1 hợp lệ (>0) cho các backbone chứa chữ 'clean'.")
+        print("⚠️ Không có dữ liệu F1 hợp lệ (>0).")
         return None
 
     # 4. Tạo cột Pair (Source ➔ Target) và Shots_Int
@@ -92,19 +94,11 @@ def print_summary_pivot_clean_by_pair(df_or_path):
                 cols = pivot_method.columns.tolist()
                 col_width = 24  # Độ rộng mỗi cột
 
-                # --- TÁCH TÊN CỘT THÀNH 3 DÒNG DỰA VÀO 'clean_train' ---
                 col_lines = []
                 max_lines = 1
 
                 for col in cols:
-                    if "clean_train" in col:
-                        parts = col.split("clean_train")
-                        line1 = parts[0]
-                        line2 = "clean_train"
-                        line3 = parts[1].lstrip('_')  # Bỏ dấu gạch dưới ở đầu phần 3 nếu có
-                        lines = [line1, line2, line3]
-                    else:
-                        lines = [col]
+                    lines = [col[i:i + col_width] for i in range(0, len(col), col_width)] or [""]
 
                     col_lines.append(lines)
                     max_lines = max(max_lines, len(lines))
@@ -150,11 +144,14 @@ def print_summary_pivot_clean_by_pair(df_or_path):
     return df_pivot
 
 
+# Keep the historical callable name for existing notebooks.
+print_summary_pivot_clean_by_pair = print_summary_by_pair
+
+
 def print_summary_all(df_or_path):
     """
     In bảng tổng kết F1-Score (Macro) CHIA THEO TỪNG CẶP CHUYỂN GIAO.
     KHÔNG LỌC backbone, in ra TOÀN BỘ dữ liệu có trong file CSV.
-    Tự động tách tên cột thành 3 dòng nếu có 'clean_train'.
     """
     # 1. Đọc dữ liệu
     if isinstance(df_or_path, str):
@@ -168,7 +165,7 @@ def print_summary_all(df_or_path):
     if 'F1_Mean' not in df.columns:
         print("⚠️ DataFrame không có cột 'F1_Mean'.")
         return None
-    df_pivot = df[df['F1_Mean'] > 0]
+    df_pivot = _backbone_labels(df[df['F1_Mean'] > 0]).copy()
 
     if df_pivot.empty:
         print("⚠️ Không có dữ liệu F1 hợp lệ (>0).")
@@ -239,16 +236,7 @@ def print_summary_all(df_or_path):
                 col_lines = []
                 max_lines = 1
                 for col in cols:
-                    if "clean_train" in col:
-                        parts = col.split("clean_train")
-                        line1 = parts[0]
-                        line2 = "clean_train"
-                        line3 = parts[1].lstrip('_')
-                        lines = [line1, line2, line3]
-                    else:
-                        # Nếu không có clean_train, có thể tên rất dài, ta cắt theo độ rộng col_width
-                        n_lines = math.ceil(len(col) / col_width)
-                        lines = [col[i * col_width:(i + 1) * col_width] for i in range(n_lines)]
+                    lines = [col[i:i + col_width] for i in range(0, len(col), col_width)] or [""]
 
                     col_lines.append(lines)
                     max_lines = max(max_lines, len(lines))
@@ -300,7 +288,6 @@ def print_summary_minimal(df_or_path):
     """
     In bảng tổng kết F1-Score (Macro) tối giản - KHÔNG khung, KHÔNG dấu #.
     Chỉ lọc 2 protocol: full_finetuning, linear_probing.
-    Tất cả backbone (kể cả clean và không clean).
     """
     # 1. Đọc dữ liệu
     if isinstance(df_or_path, str):
@@ -315,7 +302,7 @@ def print_summary_minimal(df_or_path):
         print("⚠️ Thiếu cột F1_Mean.")
         return None
 
-    df = df[df['F1_Mean'] > 0]
+    df = _backbone_labels(df[df['F1_Mean'] > 0])
 
     # 3. Chỉ lấy 2 protocol cần thiết
     target_protocols = ["full_finetuning", "linear_probing"]
@@ -376,16 +363,11 @@ def print_summary_minimal(df_or_path):
                 cols = pivot_method.columns.tolist()
                 col_width = 24
 
-                # Tách tên cột thành 3 dòng nếu có 'clean_train'
                 col_lines = []
                 max_lines = 1
                 for col in cols:
-                    if "clean_train" in col:
-                        parts = col.split("clean_train")
-                        lines = [parts[0], "clean_train", parts[1].lstrip('_')]
-                    else:
-                        n_lines = math.ceil(len(col) / col_width)
-                        lines = [col[i * col_width:(i + 1) * col_width] for i in range(n_lines)]
+                    lines = [col[i:i + col_width] for i in range(0, len(col), col_width)] or [""]
+
                     col_lines.append(lines)
                     max_lines = max(max_lines, len(lines))
 
@@ -427,6 +409,6 @@ def print_summary_minimal(df_or_path):
     return df
 
 if __name__ == '__main__':
-    # print_summary_pivot_clean_by_pair("../../outputs_evaluation/aggregated_k_shot_detailed.csv")
+    # print_summary_by_pair("../../outputs_evaluation/aggregated_k_shot_detailed.csv")
     # print_summary_all("../../outputs_evaluation/aggregated_k_shot_detailed.csv")
     print_summary_minimal("../../outputs_evaluation/aggregated_k_shot_detailed.csv")

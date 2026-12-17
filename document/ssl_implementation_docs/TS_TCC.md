@@ -1,3 +1,9 @@
+> **Cập nhật triển khai:** feature maps được L2-normalize theo chiều kênh trước
+> TC cho TS-TCC và các phương pháp lai; nhánh E-step TS-TCC+PCL cũng dùng feature
+> đã chuẩn hóa. Horizon tự suy ra: `standard=3`, `tstcc=6`; backbone khác lấy
+> `max(1, floor(0.4*T_out))`. Các giá trị timestep cố định trong mô tả lịch sử bên
+> dưới được thay bằng giá trị thực tế ghi trong config của lượt chạy mới.
+
 # Tài liệu Kỹ thuật: TS-TCC (Temporal and Contextual Contrasting)
 
 > **Mục đích tài liệu:** Mô tả chính xác implementation của phương pháp TS-TCC trong repository CrossDomain-HAR-SSL dựa trên phân tích mã nguồn thực tế.
@@ -187,7 +193,7 @@ Hàm này nhận toàn bộ tham số và điều phối:
 3. Lưu `config.json` qua `save_json(build_config(...))`
 4. Tạo `AdamW` optimizer
 5. Vòng lặp epoch gọi `_train_one_epoch()`
-6. Checkpoint selection: lưu khi `loss_total < best_loss`
+6. Checkpoint selection: lưu encoder của epoch cuối
 7. `save_training_outputs()` — CSV, PNG, complexity.json, pretrain_summary.json
 
 ---
@@ -451,9 +457,9 @@ class TSTCCModel(nn.Module):
 x_weak (B,6,128) + x_strong (B,6,128)
     ↓ Encoder (trọng số chung)
 z_weak (B,128,T_out) + z_strong (B,128,T_out)
-    ↓ Bốc t_samples ∈ [0, T_out - timesteps - 1]
-TC(z_weak, z_strong, t_samples)   → loss_tc1, context_w (B,32), _
-TC(z_strong, z_weak, t_samples)   → loss_tc2, context_s (B,32), _
+    ↓ Bốc độc lập t_w, t_s ∈ [0, T_out - timesteps - 1]
+TC(z_weak, z_strong, t_w)   → loss_tc1, context_w (B,32), _
+TC(z_strong, z_weak, t_s)   → loss_tc2, context_s (B,32), _
 loss_tc = loss_tc1 + loss_tc2
     ↓ NTXentLoss
 NT-Xent(context_w, context_s)     → loss_cc
@@ -573,16 +579,7 @@ def _train_one_epoch(ssl_model, loader, optimizer, device):
 
 ### 7.5. Checkpoint selection
 
-```python
-if metrics["loss_total"] < best_loss:
-    best_loss = metrics["loss_total"]
-    torch.save(ssl_model.encoder.state_dict(), checkpoint_path)
-```
-
-**Chỉ lưu `encoder.state_dict()`** — TC module và NTXentLoss không được lưu.
-Checkpoint chọn theo **train loss thấp nhất**, không có validation set.
-
-> **Khác SwAV:** TS-TCC không có warmup period — lưu checkpoint ngay từ epoch 1 nếu loss tốt hơn best.
+Lưu `encoder.state_dict()` của epoch cuối theo repo TS-TCC gốc, không chọn theo train loss hoặc source validation.
 
 ### 7.6. Outputs sau pretraining
 
@@ -630,7 +627,7 @@ Với $\tau = 0.2$. L2-normalized trước khi tính cosine similarity.
 
 $$\mathcal{L}_{\text{total}} = 1.0 \cdot \mathcal{L}_{TC} + 0.7 \cdot \mathcal{L}_{CC}$$
 
-Và $\mathcal{L}_{TC} = \mathcal{L}_{TC}^{W \to S} + \mathcal{L}_{TC}^{S \to W}$ (bidirectional, dùng cùng `t_samples`).
+Và $\mathcal{L}_{TC} = \mathcal{L}_{TC}^{W \to S} + \mathcal{L}_{TC}^{S \to W}$ (bidirectional, hai mốc độc lập).
 
 ---
 
@@ -638,17 +635,15 @@ Và $\mathcal{L}_{TC} = \mathcal{L}_{TC}^{W \to S} + \mathcal{L}_{TC}^{S \to W}$
 
 ### 9.1. Bidirectional Temporal Contrasting
 
-TC chạy hai chiều với cùng `t_samples` (lấy ngẫu nhiên một lần trước):
+TC chạy hai chiều với hai mốc lấy độc lập bên trong từng lần gọi TC (có thể trùng):
 
 ```python
 # ts_tcc_model.py
-seq_len = z_weak.shape[2]  # = 18 với TSTCCEncoder
-t_samples = torch.randint(0, seq_len - self.timesteps, size=(1,)).item()
-# Với backbone `tstcc`: T_out=18, nên t_samples ∈ [0, 18-3-1] = [0, 14].
+# Với backbone `tstcc`: T_out=18, nên t_samples ∈ [0, 18-6-1] = [0, 11].
 # Với backbone `standard`: T_out=8, nên t_samples ∈ [0, 8-3-1] = [0, 4].
 
-loss_tc1, context_w, _ = self.tc(z_weak, z_strong, t_samples=t_samples)   # Weak → Strong
-loss_tc2, context_s, _ = self.tc(z_strong, z_weak, t_samples=t_samples)   # Strong → Weak
+loss_tc1, context_w, _ = self.tc(z_weak, z_strong)   # Weak → Strong
+loss_tc2, context_s, _ = self.tc(z_strong, z_weak)   # Strong → Weak
 loss_tc = loss_tc1 + loss_tc2
 ```
 

@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Union
 
 import torch
 
+from utils.data_io import data_sha256
 from config.methods.tstcc_config import TSTCCConfig
 from models.encoders.builder import build_encoder
 from utils.complexity import ComplexityAnalyzer
@@ -38,12 +39,15 @@ def build_config(
     """Tạo dict config đầy đủ để tái lập + audit."""
     cfg = {
         "data_path": str(data_path),
+        "source_train_sha256": data_sha256(data_path),
+        "checkpoint_selection": "last_epoch",
         "total_samples": total_samples,
         "in_channels": in_channels,
         "seq_len": seq_len,
         "backbone_type": backbone_type,
         "feature_dim": feature_dim,
-        "timesteps": TSTCCConfig.TIMESTEPS,
+        "timesteps": None,  # actual resolved value supplied by the trainer in extra
+        "normalize_before_tc": True,
         "lambda1": TSTCCConfig.LAMBDA1,
         "lambda2": TSTCCConfig.LAMBDA2,
         "temperature": temperature,
@@ -96,7 +100,7 @@ def save_training_outputs(
     """Sau khi train xong: lưu CSV loss, vẽ đường cong loss, đo độ phức tạp encoder."""
     target_dir = Path(target_dir)
 
-    save_history_csv(history, target_dir / "loss_history.csv")
+    save_history_csv(history, target_dir / "history.csv")
     PlottingUtils.plot_tstcc_loss_history(
         history, target_dir / "loss_curve.png",
         title=f"{backbone_type.upper()} on {dataset_name}",
@@ -128,19 +132,18 @@ def print_header(dataset_name, data_path, target_dir, backbone_type, epochs, bat
     print("=" * 80)
 
 
-def log_epoch(epoch: int, epochs: int, metrics: Dict[str, float], best_loss: float) -> None:
+def log_epoch(epoch: int, epochs: int, metrics: Dict[str, float]) -> None:
     print(
         f"Epoch [{epoch:03d}/{epochs:03d}] | "
         f"Loss Total: {metrics['loss_total']:.5f} "
-        f"(TC: {metrics['loss_tc']:.4f}, CC: {metrics['loss_cc']:.4f}) | "
-        f"Best: {best_loss:.5f}"
+        f"(TC: {metrics['loss_tc']:.4f}, CC: {metrics['loss_cc']:.4f})"
     )
 
 
-def print_summary(checkpoint_path, best_loss: float, total_samples: int) -> None:
+def print_summary(checkpoint_path, final_loss: float, total_samples: int) -> None:
     print("\n" + "=" * 80)
     print("🎉 HOÀN THÀNH PRETRAIN TS-TCC")
     print(f"   📁 Checkpoint : {checkpoint_path}")
-    print(f"   📉 Best Loss  : {best_loss:.5f}")
+    print(f"   📉 Loss cuối  : {final_loss:.5f}")
     print(f"   📊 Tổng số mẫu: {total_samples:,}")
     print("=" * 80)

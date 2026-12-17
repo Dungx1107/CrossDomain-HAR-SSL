@@ -4,12 +4,12 @@ SCRIPT: FEW-SHOT CROSS-DOMAIN ADAPTATION
 - Đọc dữ liệu:        utils/data_io.py        (load_data)
 - Lấy mẫu k-shot:     utils/sampling.py       (sample_k_shot)
 - Đánh giá + báo cáo: utils/few_shot_report.py (evaluate_model, save_k_shot_report)
-- Mỗi (k_shot, protocol) ghi: detailed_all_seeds.json, summary_...json,
-  aggregated_confusion_matrix.png.
+- Mỗi (k_shot, protocol) ghi summary.json, confusion_matrix.png,
+  và model_last.pt + metrics.json cho từng seed.
 ===============================================================================
 """
 
-import sys, json, argparse, os
+import sys, json, argparse
 from pathlib import Path
 import torch
 from torch.utils.data import TensorDataset, DataLoader
@@ -18,16 +18,16 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from utils.checkpoint_paths import ssl_checkpoint_path
+from utils.checkpoint_paths import cross_k_shot_dir, get_output_root, method_variant, ssl_checkpoint_path
 
-IS_KAGGLE = "KAGGLE_KERNEL_RUN_TYPE" in os.environ
-OUTPUT_ROOT = Path("/kaggle/working") if IS_KAGGLE else PROJECT_ROOT
+OUTPUT_ROOT = get_output_root()
 
 from engines.transfer.finetune_trainer import train_and_eval_finetune
 from models.encoders.builder import build_encoder
 from config.datasets.registry import DATASETS
 from config.datasets.base_dataset_config import BaseDatasetConfig
-from utils.data_io import load_data
+from utils.data_io import data_sha256, load_data
+from utils.reproducibility import seed_everything, dataloader_seed_kwargs
 from utils.sampling import sample_k_shot
 from engines.evaluation.few_shot_report import evaluate_model, save_k_shot_report
 
@@ -41,17 +41,19 @@ COMMON_CLASS_NAMES = ['Walking', 'Upstairs', 'Downstairs', 'Sitting', 'Standing'
 NUM_COMMON_CLASSES = len(COMMON_CLASS_NAMES)
 
 parser = argparse.ArgumentParser(description="Few-shot Cross-Domain HAR")
-parser.add_argument("--freeze_modes", nargs="+", type=str, default=["full", "partial:1", "none"],
+parser.add_argument("--freeze_modes", nargs="+", type=str, default=["none"],
                     help="Các chế độ chạy: 'full', 'none', 'partial' (mặc định 1 block), hoặc 'partial:N' (mở N block)")
 parser.add_argument("--method", type=str, default="tstcc", choices=["tstcc", "swav", "crosshar", "tstcc_swav", "pcl", "tstcc_pcl"])
 parser.add_argument("--backbone", type=str, default="standard",
                     choices=["standard", "cnn_transformer", "vit_1d", "tstcc", "cnn_lstm", "cnn_lstm_il", "tstcc_lstm"])
 parser.add_argument("--pretrain_tag", type=str, default="",
-                    help="Tag của checkpoint pretrain (vd 'bs64', 'bs128'). Rỗng = không tag.")
+                    help="ID lượt pretrain; mặc định default.")
+parser.add_argument("--variant", default="", help="Biến thể bổ sung: tc_lstm, tcct_fft, ...")
+parser.add_argument("--eval_run", default="default", help="ID lượt đánh giá; dùng ID mới khi chạy lại")
 parser.add_argument("--epochs", type=int, default=40)
 parser.add_argument("--batch_size", type=int, default=16)
 parser.add_argument("--seeds", nargs="+", type=int, default=[42, 100, 2024, 7, 99])
-parser.add_argument("--k_shots", nargs="+", type=int, default=[10, 30, 50, 80, 100, 120, 150])
+parser.add_argument("--k_shots", nargs="+", type=int, default=[10, 20, 30, 50, 80, 100])
 parser.add_argument("--pairs", nargs="+", type=str, required=True, help="e.g., motion_sense:uci_har")
 args = parser.parse_args()
 
@@ -73,6 +75,8 @@ MODES = [parse_mode(m) for m in args.freeze_modes]  # kiểm tra sớm, lỗi th
 
 def run_few_shot(src, tgt):
     print(f"\n{'=' * 70}\n🔄 FEW-SHOT BENCHMARK: [{src.upper()}] ➔ [{tgt.upper()}]\n{'=' * 70}")
+    if src == tgt:
+        raise ValueError("Few-shot cross-domain requires different source and target domains.")
     cfg = DATASETS[tgt]
 
     X_tr_full, y_tr_full = load_data(cfg["train"], NUM_COMMON_CLASSES)
@@ -83,41 +87,55 @@ def run_few_shot(src, tgt):
         method=args.method,
         dataset=src,
         backbone=args.backbone,
-        tag=args.pretrain_tag,
+        tag=args.pretrain_tag, variant=args.variant,
     )
     if not source_ckpt.exists():
         raise FileNotFoundError(f"❌ Thiếu checkpoint pretrain tại: {source_ckpt}")
 
-    test_loader = DataLoader(TensorDataset(X_ts_full, y_ts_full), batch_size=64, shuffle=False)
+    test_loader = DataLoader(TensorDataset(X_ts_full, y_ts_full), batch_size=64, shuffle=False,
+                             **dataloader_seed_kwargs(0))
 
-    # Tạo tag_suffix để tách thư mục output của bs64 và bs128
-    tag_suffix = f"_{args.pretrain_tag}" if args.pretrain_tag else ""
-    base_save_dir = OUTPUT_ROOT / "outputs_evaluation/cross_k_shot" / args.method / f"{args.backbone}{tag_suffix}" / f"{src}_to_{tgt}"
-    base_save_dir.mkdir(parents=True, exist_ok=True)
-
-    metadata = {
-        "experiment_type": "few_shot_cross_domain", "source_domain": src, "target_domain": tgt,
-        "pretrain_method": args.method, "backbone": args.backbone, "pretrain_tag": args.pretrain_tag,
-        "checkpoint": str(source_ckpt),
-        "k_shots": args.k_shots, "seeds": args.seeds, "epochs": args.epochs, "batch_size": args.batch_size,
-        "freeze_modes": args.freeze_modes
+    counts = torch.bincount(y_tr_full, minlength=NUM_COMMON_CLASSES)
+    if counts.min().item() < max(args.k_shots):
+        raise ValueError(f"{tgt} thiếu mẫu cho {max(args.k_shots)}-shot: {counts.tolist()}")
+    family, variant = method_variant(args.method, args.variant)
+    base_save_dir = cross_k_shot_dir(
+        OUTPUT_ROOT, src, tgt, args.method, args.backbone, args.eval_run, variant=args.variant,
+    )
+    manifest = {
+        "schema_version": 2, "experiment_type": "few_shot_cross_domain",
+        "source_domain": src, "target_domain": tgt,
+        "method": family, "method_id": args.method, "variant": variant,
+        "backbone": args.backbone, "pretrain_run": args.pretrain_tag or "default",
+        "eval_run": args.eval_run, "checkpoint_selection": "last_epoch",
+        "checkpoint": {"path": str(source_ckpt), "sha256": data_sha256(source_ckpt)},
+        "target_train": {"path": str(cfg["train"]), "sha256": data_sha256(cfg["train"])},
+        "target_test": {"path": str(cfg["test"]), "sha256": data_sha256(cfg["test"])},
+        "k_shots": args.k_shots, "seeds": args.seeds, "epochs": args.epochs,
+        "batch_size": args.batch_size, "freeze_modes": args.freeze_modes,
     }
-    with open(base_save_dir / "experiment_metadata.json", "w", encoding="utf-8") as f:
-        json.dump(metadata, f, indent=4)
+    base_save_dir.mkdir(parents=True, exist_ok=False)
+    with (base_save_dir / "manifest.json").open("w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2)
 
     for k in args.k_shots:
-        k_shot_name = f"{k}_shot"
+        k_shot_name = f"k{k:03d}"
         for freeze_mode, num_blocks, display_name in MODES:
             print(f"\n▶ TIẾN TRÌNH: {k_shot_name.upper()} | MODE: {display_name.upper()}")
+            protocol = {"none": "full_ft", "full": "linear_probe",
+                        "partial": f"partial_ft_{num_blocks}"}[freeze_mode]
+            result_dir = base_save_dir / k_shot_name / protocol
             seed_results = {}
 
             for seed in args.seeds:
-                torch.manual_seed(seed)
+                seed_dir = result_dir / "seeds" / str(seed)
+                seed_everything(seed)
                 x_sub_tr, y_sub_tr = sample_k_shot(X_tr_full, y_tr_full, k, seed, NUM_COMMON_CLASSES)
                 tr_loader = DataLoader(
                     TensorDataset(x_sub_tr, y_sub_tr),
                     batch_size=min(args.batch_size, len(x_sub_tr)),
-                    shuffle=True
+                    shuffle=True,
+                    **dataloader_seed_kwargs(seed),
                 )
 
                 _, _, model, metadata = train_and_eval_finetune(
@@ -131,24 +149,34 @@ def run_few_shot(src, tgt):
                     epochs=args.epochs,
                     freeze_mode=freeze_mode,
                     num_unfrozen_blocks=num_blocks,
+                    save_model_path=seed_dir / "model_last.pt",
                     device=DEVICE
                 )
 
                 result = evaluate_model(model, test_loader, DEVICE, COMMON_CLASS_NAMES, metadata)
                 result["train_samples_used"] = len(y_sub_tr)
                 seed_results[seed] = result
+                metrics = {**result, "confusion_matrix": result["confusion_matrix"].tolist()}
+                with (seed_dir / "metrics.json").open("w", encoding="utf-8") as f:
+                    json.dump(metrics, f, indent=2)
                 print(f"   [Seed {seed:<4}] Mẫu Train: {len(y_sub_tr):<4} | "
                       f"Acc: {result['accuracy']:5.2f}% | F1: {result['macro_f1']:5.2f}%")
 
             summary = save_k_shot_report(
-                base_save_dir / k_shot_name / display_name,
-                display_name, k_shot_name, k, seed_results, COMMON_CLASS_NAMES
+                result_dir,
+                display_name, k_shot_name, k, seed_results, COMMON_CLASS_NAMES, canonical_names=True
             )
             print(f"✅ Đã lưu -> {k_shot_name} | {display_name}: "
                   f"F1 Mean = {summary['overall_metrics']['macro_f1_mean']}%")
 
 
 if __name__ == "__main__":
+    if not all(1 <= k <= 100 for k in args.k_shots):
+        parser.error("--k_shots must be between 1 and 100")
+    if len(set(args.k_shots)) != len(args.k_shots) or len(set(args.seeds)) != len(args.seeds):
+        parser.error("--k_shots and --seeds must not contain duplicates")
+    if args.epochs < 1 or args.batch_size < 1:
+        parser.error("--epochs and --batch_size must be positive")
     for p in args.pairs:
         src, tgt = p.split(":")
         run_few_shot(src.strip(), tgt.strip())
@@ -157,7 +185,7 @@ if __name__ == "__main__":
 #   --pairs "uci_har:hhar_phone" "uci_har:hhar_watch" "motion_sense:hhar_phone" "motion_sense:hhar_watch" "hhar_phone:motion_sense" "hhar_watch:uci_har" \
 #   --method tstcc \
 #   --backbone standard \
-#   --k_shots 10 30 50 80 100 120 150 \
+#   --k_shots 10 20 30 50 80 100 \
 #   --epochs 40 \
 #   --seeds 42 100 2024 7 99 \
 #   --batch_size 16 \
@@ -169,6 +197,6 @@ if __name__ == "__main__":
 #           motion_sense:uci_har motion_sense:hhar_phone motion_sense:hhar_watch \
 #           hhar_phone:uci_har hhar_phone:motion_sense hhar_phone:hhar_watch \
 #           hhar_watch:uci_har hhar_watch:motion_sense hhar_watch:hhar_phone \
-#   --method tstcc --backbone tstcc_lstm --pretrain_tag bs128_ep100_tcct_fft \
-#   --k_shots 10 30 50 80 100 120 150 --epochs 40 --seeds 42 100 2024 7 99 \
+#   --method tstcc --backbone tstcc_lstm --pretrain_tag bs128_ep100 --variant tcct_fft \
+#   --k_shots 10 20 30 50 80 100 --epochs 40 --seeds 42 100 2024 7 99 \
 #   --batch_size 16 --freeze_modes full none

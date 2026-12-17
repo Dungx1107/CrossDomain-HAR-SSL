@@ -76,23 +76,15 @@ class Physical3DAugmentation:
         return torch.cat(augmented_list, dim=0)
 
 
-def channel_instance_norm(x: torch.Tensor, eps: float = 1e-6) -> torch.Tensor:
+def channel_instance_norm(x: torch.Tensor, eps: float = 1e-5) -> torch.Tensor:
+    """Per-channel population variance, matching nn.InstanceNorm1d.
+
+    No learnable parameters or running statistics; supports (C,T) / (B,C,T).
     """
-    Chuẩn hóa Instance Normalization trên từng kênh (Channel-wise).
-    x: tensor có shape (C, L) hoặc (B, C, L)
-    """
-    if x.dim() == 2:
-        # Shape: (C, L)
-        mean = x.mean(dim=-1, keepdim=True)
-        std = x.std(dim=-1, keepdim=True)
-        return (x - mean) / (std + eps)
-    elif x.dim() == 3:
-        # Shape: (B, C, L)
-        mean = x.mean(dim=-1, keepdim=True)
-        std = x.std(dim=-1, keepdim=True)
-        return (x - mean) / (std + eps)
-    else:
-        raise ValueError(f"Tensor phải có 2 hoặc 3 chiều, nhận được: {x.dim()}")
+    if x.dim() not in (2, 3):
+        raise ValueError(f"Expected (C,T) or (B,C,T), got {tuple(x.shape)}")
+    variance, mean = torch.var_mean(x, dim=-1, correction=0, keepdim=True)
+    return (x - mean) * torch.rsqrt(variance + eps)
 
 
 class ContrastiveViewGenerator:
@@ -101,8 +93,11 @@ class ContrastiveViewGenerator:
     - View 1 (x^-): Scale biên độ với phân phối Gauss N(2, 1.1)
     - View 2 (x^+): Cắt chia chuỗi thành các phân đoạn, xáo trộn (permutation) + Gaussian jitter
     """
-    def __init__(self, num_segments: int = 4):
+    def __init__(self, num_segments: int = 8, jitter_sigma: float = 0.01):
+        if num_segments < 2 or jitter_sigma < 0:
+            raise ValueError("num_segments >= 2 and jitter_sigma >= 0 required")
         self.num_segments = num_segments
+        self.jitter_sigma = jitter_sigma
 
     def generate_views(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         """
@@ -115,16 +110,18 @@ class ContrastiveViewGenerator:
         scale = torch.randn(length, device=x.device, dtype=x.dtype) * 1.1 + 2.0
         x_neg = x * scale
 
-        # 2. View 2 (x^+): Permute segments + Thêm nhiễu ngẫu nhiên
-        seg_len = length // self.num_segments
-        # Cắt thành các khối và xáo trộn thứ tự các khối
-        segments = [x[:, i * seg_len:(i + 1) * seg_len] for i in range(self.num_segments)]
-        perm_indices = torch.randperm(self.num_segments).tolist()
-        x_shuffled = torch.cat([segments[idx] for idx in perm_indices], dim=1)
-
-        # Thêm nhiễu nhỏ
-        jitter = torch.randn_like(x_shuffled) * 0.05
-        x_pos = x_shuffled + jitter
+        # Official max_segments=8 draws 1..7 random-length segments. Split at
+        # internal boundaries so no empty segments and no dropped tail samples.
+        segment_count = int(torch.randint(1, min(self.num_segments, length + 1), ()).item())
+        if segment_count > 1:
+            cuts = (torch.randperm(length - 1)[:segment_count - 1] + 1).sort().values.tolist()
+            boundaries = [0, *cuts, length]
+            segments = [x[:, left:right] for left, right in zip(boundaries, boundaries[1:])]
+            order = torch.randperm(segment_count).tolist()
+            x_shuffled = torch.cat([segments[i] for i in order], dim=-1)
+        else:
+            x_shuffled = x
+        x_pos = x_shuffled + torch.randn_like(x_shuffled) * self.jitter_sigma
 
         # Chuẩn hóa lại cả 2 view qua Instance Norm để giữ thang đo ổn định
         x_neg = channel_instance_norm(x_neg)
@@ -160,6 +157,8 @@ class CrossHARPretrainDataset(Dataset):
             x_neg: View 1 (đưa vào Nhánh 2: Contrastive)
             x_pos: View 2 (đưa vào Nhánh 2: Contrastive)
         """
-        x_raw = channel_instance_norm(self.samples[idx])
-        x_neg, x_pos = self.view_gen.generate_views(x_raw)
+        raw = self.samples[idx]
+        x_raw = channel_instance_norm(raw)
+        # Augment raw values first, then normalize each view (official order).
+        x_neg, x_pos = self.view_gen.generate_views(raw)
         return x_raw, x_neg, x_pos

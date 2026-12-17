@@ -23,10 +23,9 @@ from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader
 
 from config.methods.crosshar_config import CrossHARConfig
-from models.encoders.builder import build_encoder
 from models.ssl.hybrid.crosshar.crosshar_model import CrossHARPretrainModel
 from utils.hardware import print_gpu_status
-from utils.checkpoint_paths import ssl_checkpoint_name, ssl_checkpoint_dir, get_output_root
+from utils.checkpoint_paths import SSL_ENCODER_NAME, ssl_checkpoint_dir, get_output_root
 from engines.pretrain_ssl.crosshar.crosshar_reporting import (
     build_config, save_json, save_training_outputs,
     print_header, print_stage_b_banner, log_epoch, print_summary,
@@ -50,29 +49,26 @@ def _build_ssl_model(
         mask_ratio: float, temperature: float, device: str,
 ) -> Tuple[nn.Module, int, int]:
     """Dò feature_dim / feature_length từ backbone rồi dựng CrossHARPretrainModel."""
-    temp_encoder = build_encoder(backbone_type=backbone_type, in_channels=in_channels)
-    with torch.no_grad():
-        dummy_out = temp_encoder(torch.randn(2, in_channels, seq_len))
-        feat_dim, feat_len = dummy_out.shape[1], dummy_out.shape[2]
-    del temp_encoder
-
-    print(f"🔍 [Pretrain Auto-Config] Backbone: {backbone_type.upper()} -> Output shape: (B, {feat_dim}, {feat_len})")
-
     model = CrossHARPretrainModel(
-        backbone_type=backbone_type,
-        in_channels=in_channels,
-        feature_dim=feat_dim,
-        feature_length=feat_len,
-        mask_ratio=mask_ratio,
-        temperature=temperature,
+        backbone_type=backbone_type, in_channels=in_channels,
+        feature_length=seq_len, mask_ratio=mask_ratio, temperature=temperature,
     ).to(device)
+    model.encoder.eval()
+    with torch.no_grad():
+        features = model.encoder(torch.zeros(2, in_channels, seq_len, device=device))
+    model.encoder.train()
+    feat_dim, feat_len = features.shape[1:]
+    if feat_dim != model.feature_dim:
+        raise ValueError(f"Encoder feature dim {feat_dim} != head dim {model.feature_dim}")
+    model.feature_length = feat_len
+    print(f"🔍 Backbone {backbone_type}: (B, {feat_dim}, {feat_len})")
     return model, feat_dim, feat_len
 
 
 def _stage_config(epoch: int, warmup_msm_epochs: int) -> Tuple[str, float, float]:
     """Trả về (tên stage, alpha, beta) cho epoch hiện tại."""
     if epoch <= warmup_msm_epochs:
-        return "Stage A (MSM Only)", CrossHARConfig.ALPHA, 0.0
+        return "Stage A (MSM Only)", 1.0, 0.0
     return "Stage B (Joint: 6*MSM + 1*CR)", CrossHARConfig.ALPHA, CrossHARConfig.BETA
 
 
@@ -159,8 +155,8 @@ def train_crosshar_sequential(
 ) -> Dict[str, Any]:
     # ---- Đường dẫn: checkpoints/ssl_pretrain/crosshar/<dataset>/<backbone>_<tag>/ ----
     target_dir = ssl_checkpoint_dir(get_output_root(), METHOD_NAME, dataset_name, backbone_type, tag=tag)
-    target_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint_name = ssl_checkpoint_name(METHOD_NAME, backbone_type, dataset_name)
+    target_dir.mkdir(parents=True, exist_ok=False)
+    checkpoint_name = SSL_ENCODER_NAME
     checkpoint_path = target_dir / checkpoint_name
 
     # ---- 1. Model (tự dò feature_dim / feature_length) ----
@@ -181,7 +177,7 @@ def train_crosshar_sequential(
             warmup_msm_epochs=warmup_msm_epochs, target_dir=target_dir,
             checkpoint_name=checkpoint_name, device=device, extra=extra_config,
         ),
-        target_dir / "config.json",
+        target_dir / "manifest.json",
     )
     optimizer = AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     scheduler = CosineAnnealingLR(optimizer, T_max=epochs, eta_min=CrossHARConfig.ETA_MIN)

@@ -11,13 +11,13 @@ KÝ HIỆU
 
 CÔNG THỨC (Eq. 11 của bài báo)
     InfoNCE : -log  exp(q·k+/τ) / ( exp(q·k+/τ) + Σ_{j in queue} exp(q·k_j/τ) )
-    Proto m : -log  exp(q·c_s/φ_s) / Σ_j exp(q·c_j/φ_j)       s = cụm của mẫu (từ E-step), j chạy trên MỌI prototype của mức m
+    Proto m : -log  exp(q·c_s/φ_s) / Σ_j exp(q·c_j/φ_j)       s = cụm của mẫu (từ E-step), j chạy trên các cột được chọn
     loss    = InfoNCE + (1/M) Σ_m Proto m
 
     φ_j là nồng độ của TỪNG prototype (vector K_m phần tử) chia vào độ tương đồng: cụm lỏng (φ lớn)
     bị giảm độ tương đồng -> kéo mẫu về gần prototype hơn; cụm chặt thì ngược lại.
 
-[LƯU Ý] Bài báo lấy mẫu r prototype âm; ở đây K_m nhỏ hơn r rất nhiều nên dùng TOÀN BỘ prototype.
+[LƯU Ý] reference giữ positive trùng; full dùng mỗi centroid một lần.
 [LƯU Ý] q, k, prototype đều đã L2-chuẩn hóa, nên tích vô hướng chính là cosine.
 ===============================================================================
 """
@@ -33,26 +33,47 @@ def prototype_nce(
         protos: Sequence[torch.Tensor],
         cluster_ids: Sequence[torch.Tensor],
         densities: Sequence[torch.Tensor],
+        mode: str = "reference",
+        num_negatives: int = 4096,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """
     Số hạng prototype của ProtoNCE: trung bình CE trên M mức K.
-    q: (B, D) đã L2-chuẩn hóa, có gradient.
+    q: (B, D) hoặc (V, B, D) dùng chung tập negative, đã L2-chuẩn hóa, có gradient.
     protos[m]: (K_m, D) | cluster_ids[m]: (B,) long | densities[m]: (K_m,) φ theo từng prototype.
     Trả về (loss, acc), acc không gradient.
     """
+    if mode not in ("reference", "full") or num_negatives < 0:
+        raise ValueError("Expected reference/full mode and nonnegative num_negatives")
+    if not protos or len(protos) != len(cluster_ids) or len(protos) != len(densities):
+        raise ValueError("Expected matching nonempty clustering levels")
     loss = q.new_zeros(())
     acc = q.new_zeros(())
     for c, ids, phi in zip(protos, cluster_ids, densities):
-        logits = (q @ c.t()) / phi.unsqueeze(0)
-        loss = loss + F.cross_entropy(logits, ids)
+        targets = ids
+        if mode == "reference":
+            # Salesforce PCL: one column per sample, even for repeated IDs.
+            available = torch.ones(len(c), dtype=torch.bool, device=c.device)
+            available[ids] = False
+            negatives = available.nonzero(as_tuple=True)[0]
+            if len(negatives) > num_negatives:
+                order = torch.randperm(len(negatives), device=c.device)
+                negatives = negatives[order[:num_negatives]]
+            selected = torch.cat((ids, negatives))
+            c, phi = c[selected], phi[selected]
+            targets = torch.arange(len(ids), device=q.device)
+        logits = (q @ c.t()) / phi.clamp_min(torch.finfo(phi.dtype).eps)
+        targets = targets.expand(logits.shape[:-1]).reshape(-1)
+        logits = logits.reshape(-1, logits.size(-1))
+        loss = loss + F.cross_entropy(logits, targets)
         with torch.no_grad():
-            acc = acc + (logits.argmax(dim=1) == ids).float().mean()
+            acc = acc + (logits.argmax(dim=1) == targets).float().mean()
     m = len(protos)
     return loss / m, acc / m
 
 class ProtoNCELoss(nn.Module):
-    def __init__(self, tau: float = 0.2):
+    def __init__(self, tau: float = 0.2, mode: str = "reference"):
         super().__init__()
+        self.mode = mode
         self.tau = tau  # nhiệt độ InfoNCE
 
     def forward(
@@ -95,7 +116,9 @@ class ProtoNCELoss(nn.Module):
             }
 
         # ---- Proto terms: mỗi mức K_m một cross-entropy trên prototype --------------
-        loss_proto, proto_acc = prototype_nce(q, protos, cluster_ids, densities)
+        loss_proto, proto_acc = prototype_nce(
+            q, protos, cluster_ids, densities, self.mode, queue.size(0)
+        )
 
         loss = loss_inst + loss_proto
         return loss, {

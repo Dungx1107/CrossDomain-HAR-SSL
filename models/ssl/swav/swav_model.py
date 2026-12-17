@@ -29,6 +29,16 @@ import torch.nn.functional as F
 from models.heads.projection import ProjectionHead
 
 
+def prototype_weights(weights: nn.Parameter, training: bool) -> torch.Tensor:
+    """Project before scoring, without differentiating through the projection."""
+    if not training:
+        return F.normalize(weights, dim=1)
+    with torch.no_grad():
+        weights.copy_(F.normalize(weights, dim=1))
+    # A second forward before backward must not invalidate the saved weights.
+    return weights.clone()
+
+
 class SwAVModel(nn.Module):
     def __init__(
             self,
@@ -105,17 +115,7 @@ class SwAVModel(nn.Module):
         p_w = self.embed(x_w)                         # (B, D)
         p_s = self.embed(x_s)                         # (B, D)
 
-        # ---- Chuẩn hóa prototype NGAY TRONG forward (cách "B") ------------------------
-        # Mỗi lần forward, prototype được đưa về độ dài 1 nên cos luôn trong [-1, 1].
-        # Gradient chảy qua phép chuẩn hóa này (chỉ còn ảnh hưởng đến HƯỚNG prototype).
-        # [ĐỐI CHIẾU] Bản gốc chuẩn hóa IN-PLACE, ngoài đồ thị, mỗi iteration (torch.no_grad + copy_).
-        # [TÙY CHỈNH] Muốn đúng bản gốc ("cách A"):
-        #     1) ở đây dùng: w = self.prototypes            (bỏ F.normalize)
-        #     2) trong trainer, ngay TRƯỚC forward mỗi iteration:
-        #            with torch.no_grad():
-        #                model.prototypes.copy_(F.normalize(model.prototypes, dim=1))
-        #     (nếu quên bước 2, cos sẽ ra ngoài [-1, 1] mà KHÔNG báo lỗi -> vì vậy mặc định dùng cách B)
-        w = F.normalize(self.prototypes, dim=-1, p=2)  # (K, D)
+        w = prototype_weights(self.prototypes, self.training)
 
         cos_w = p_w @ w.t()                            # (B, K)
         cos_s = p_s @ w.t()                            # (B, K)

@@ -6,7 +6,7 @@ MODULE: TEMPORAL CONTRASTING DÙNG CONTRASTIVE TRANSFORMER (Zou et al., 2022 - #
 
 Giữ NGUYÊN giao diện với tc.py / tc_lstm.py:
     forward(features_aug1, features_aug2, t_samples) -> (nce, proj_context, t_samples)
-nên TSTCCModel gọi 2 chiều (w->s, s->w) với cùng t_samples như cũ.
+nên TSTCCModel gọi 2 chiều (w->s, s->w) với cùng mốc t theo Algorithm 1.
 
 Khác với tc.py (c_t dự đoán tương lai của view KIA bằng các Wk), ở đây theo
 Eq. (1)-(3) của bài báo, với view A = features_aug1, view B = features_aug2:
@@ -16,12 +16,12 @@ Eq. (1)-(3) của bài báo, với view A = features_aug1, view B = features_aug
     c_t         = Z_hidden[:, 0]                        -> projection head -> L_C
     Z_output    = {zB_{t+1} .. zB_{t+K}}                (tương lai của view B)
     P^A         = TransformerDecoder(tgt=Z_output, memory=Z_hidden)   (B, K, C)
-    L_T^A       = InfoNCE( P^A_{t+k}  vs  zA_{t+k} )    (negative: mẫu khác trong batch)
+    L_T^A       = InfoNCE( P^A_{t+k}  vs  zA_{t+k} )    (negative: bước khác cùng cửa sổ)
 
 Gọi 2 chiều (A=weak,B=strong) và (A=strong,B=weak) cho ra L_T^W + L_T^F.
 
 Giả định (bài báo không nói rõ, có thể chỉnh):
-    - Negative của L_T: các mẫu khác trong batch ở cùng bước k (như TS-TCC).
+    - Diễn giải tập ứng viên của Eq. (3) là các latent trong Z_output cùng mẫu.
     - Positional encoding sinusoid cho cả encoder và decoder (use_pos_enc=True).
     - Decoder không dùng causal mask; số lớp decoder = dec_depth.
 ===============================================================================
@@ -31,6 +31,7 @@ import math
 
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 
 
 class _SinusoidalPE(nn.Module):
@@ -96,8 +97,6 @@ class TCContrastiveTransformer(nn.Module):
         # Đưa đầu ra decoder (H) về không gian z (C) để tính P^T z
         self.out_proj = nn.Linear(hidden_dim, final_out_channels)
 
-        self.lsoftmax = nn.LogSoftmax(dim=-1)
-
         # Giống tc.py: nén c_t phục vụ Contextual Contrasting (NT-Xent)
         self.projection_head = nn.Sequential(
             nn.Linear(hidden_dim, final_out_channels // 2),
@@ -140,12 +139,10 @@ class TCContrastiveTransformer(nn.Module):
             tgt = self.pos_enc(tgt, start=t_samples + 2)
         pred = self.out_proj(self.decoder(tgt, hidden))                    # (B, K, C)
 
-        # 3. InfoNCE: P^A_{t+k} so với zA_{t+k}, negative = mẫu khác trong batch
-        target = z_a[:, t_samples + 1:t_samples + K + 1, :]                # (B, K, C)
-        nce = 0.0
-        for k in range(K):
-            total = torch.mm(target[:, k, :], pred[:, k, :].t())           # (B, B)
-            nce += torch.sum(torch.diag(self.lsoftmax(total)))
-        nce /= -1.0 * batch_size * K
+        # Eq. (3): a fixed prediction scores each latent of its own future window.
+        target = z_a[:, t_samples + 1:t_samples + K + 1, :]
+        logits = pred @ target.transpose(1, 2)  # (B, predicted step, candidate step)
+        labels = torch.arange(K, device=logits.device).expand(batch_size, K)
+        nce = F.cross_entropy(logits.flatten(0, 1), labels.reshape(-1))
 
         return nce, self.projection_head(c_t), t_samples

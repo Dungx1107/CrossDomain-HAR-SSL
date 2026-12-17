@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Union
 import torch
 import matplotlib.pyplot as plt
 
+from utils.data_io import data_sha256
 from config.methods.swav_config import SwAVConfig
 from models.encoders.builder import build_encoder
 from utils.complexity import ComplexityAnalyzer
@@ -26,10 +27,13 @@ def save_json(obj: dict, path: Union[str, Path]) -> None:
 def build_config(
         data_path, total_samples, in_channels, seq_len, backbone_type,
         batch_size, learning_rate, epochs, num_workers,
-        save_dir, target_dir, checkpoint_name, device,
+        save_dir, target_dir, checkpoint_name, device, seed=42,
 ) -> dict:
     return {
+        "seed": seed,
         "data_path": str(data_path),
+        "source_train_sha256": data_sha256(data_path),
+        "checkpoint_selection": "last_epoch",
         "total_samples": total_samples,
         "in_channels": in_channels,
         "seq_len": seq_len,
@@ -113,7 +117,7 @@ def save_training_outputs(
 ) -> None:
     target_dir = Path(target_dir)
 
-    save_history_csv(history, target_dir / "loss_history.csv")
+    save_history_csv(history, target_dir / "history.csv")
     plot_swav_history(
         history, target_dir / "loss_curve.png",
         title=f"{backbone_type.upper()} on {dataset_name}",
@@ -145,18 +149,18 @@ def print_header(dataset_name, data_path, target_dir, backbone_type, epochs, bat
     print("=" * 80)
 
 
-def log_epoch(epoch: int, epochs: int, metrics: Dict[str, float], best_loss: float, max_entropy: float) -> None:
+def log_epoch(epoch: int, epochs: int, metrics: Dict[str, float], max_entropy: float) -> None:
     print(
         f"Epoch [{epoch:03d}/{epochs:03d}] | LR: {metrics['lr']:.2e} | "
-        f"Loss: {metrics['loss_total']:.5f} (Best: {best_loss:.5f}) | "
+        f"Loss: {metrics['loss_total']:.5f} | "
         f"Entropy: {metrics['entropy']:.2f}/{max_entropy:.2f}"
     )
 
 
-def print_summary(checkpoint_path, best_loss: float, total_samples: int) -> None:
+def print_summary(checkpoint_path, final_loss: float, total_samples: int) -> None:
     print("\n" + "=" * 80)
     print("🎉 HOÀN THÀNH PRETRAIN SWAV")
     print(f"   📁 Checkpoint : {checkpoint_path}")
-    print(f"   📉 Best Loss  : {best_loss:.5f}")
+    print(f"   📉 Loss cuối  : {final_loss:.5f}")
     print(f"   📊 Tổng số mẫu: {total_samples:,}")
     print("=" * 80)

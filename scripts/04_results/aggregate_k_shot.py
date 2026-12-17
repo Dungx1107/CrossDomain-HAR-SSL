@@ -2,12 +2,17 @@ import os
 import json
 import argparse
 import pandas as pd
+import sys
+from pathlib import Path
 
 # =============================================================================
 # CẤU HÌNH ĐƯỜNG DẪN TĨNH
 # =============================================================================
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(os.path.dirname(SCRIPT_DIR))
+sys.path.insert(0, PROJECT_ROOT)
+from utils.checkpoint_paths import cross_summary_paths
+
 K_SHOT_DIR = os.path.join(PROJECT_ROOT, "outputs_evaluation", "cross_k_shot")
 OUTPUTS_DIR = os.path.join(PROJECT_ROOT, "outputs_evaluation")
 DEFAULT_OUT_FILE = os.path.join(OUTPUTS_DIR, "aggregated_k_shot_detailed.csv")
@@ -22,12 +27,14 @@ parser.add_argument("--mode", type=str, default="overwrite", choices=["overwrite
                     help="overwrite: Ghi đè file cũ. append: Ghi nối vào file cũ.")
 parser.add_argument("--out_name", type=str, default="aggregated_k_shot_detailed.csv",
                     help="Tên file CSV đầu ra (mặc định: aggregated_k_shot_detailed.csv)")
+parser.add_argument("--eval_run", default=None, help="Lọc theo ID lượt đánh giá")
+parser.add_argument("--include_legacy", action="store_true", help="Đọc thêm kết quả lịch sử")
 args = parser.parse_args()
 
 OUT_FILE = os.path.join(OUTPUTS_DIR, args.out_name)
 
 
-def extract_metrics(res):
+def extract_metrics(res, *, legacy=True):
     """Trích xuất F1, Acc và Timing từ dict summary."""
     if "overall_metrics" in res:
         metrics = res["overall_metrics"]
@@ -44,7 +51,7 @@ def extract_metrics(res):
         t_infer = timing.get("inference_time_mean_sec", 0.0)
 
         # Chuẩn hóa thang đo (nếu data cũ bị lưu dạng 0.x)
-        if 0 < f1_m <= 1.0:
+        if legacy and 0 < f1_m <= 1.0:
             f1_m *= 100
             f1_s *= 100
             acc_m *= 100
@@ -60,61 +67,29 @@ def parse_k_shot_results():
         print(f"❌ Không tìm thấy thư mục: {K_SHOT_DIR}")
         return pd.DataFrame()
 
-    # Lấy danh sách method (lọc theo tham số nếu có)
-    methods = [args.method] if args.method else [m for m in os.listdir(K_SHOT_DIR) if
-                                                 os.path.isdir(os.path.join(K_SHOT_DIR, m))]
-
-    for method in methods:
-        method_path = os.path.join(K_SHOT_DIR, method)
-        if not os.path.isdir(method_path): continue
-
-        for backbone in os.listdir(method_path):
-            backbone_path = os.path.join(method_path, backbone)
-            if not os.path.isdir(backbone_path): continue
-
-            for pair in os.listdir(backbone_path):
-                pair_path = os.path.join(backbone_path, pair)
-                if not os.path.isdir(pair_path): continue
-
-                src, tgt = pair.split("_to_") if "_to_" in pair else (pair, pair)
-
-                for shot_str in os.listdir(pair_path):
-                    shot_path = os.path.join(pair_path, shot_str)
-                    if not os.path.isdir(shot_path): continue
-
-                    # TỰ ĐỘNG QUÉT MỌI PROTOCOL (full, linear, partial_1blocks...)
-                    for protocol in os.listdir(shot_path):
-                        protocol_path = os.path.join(shot_path, protocol)
-                        if not os.path.isdir(protocol_path): continue
-
-                        summary_file = os.path.join(protocol_path, f"summary_{protocol}_{shot_str}.json")
-
-                        if os.path.exists(summary_file):
-                            try:
-                                with open(summary_file, 'r') as f:
-                                    res = json.load(f)
-                                f1_m, f1_s, acc_m, acc_s, prec_m, rec_m, t_train, t_infer = extract_metrics(res)
-
-                                data.append({
-                                    "Method": method,
-                                    "Backbone": backbone,
-                                    "Source": src,
-                                    "Target": tgt,
-                                    "Shots": shot_str,
-                                    "Protocol": protocol,
-                                    "F1_Mean": round(f1_m, 2),
-                                    "F1_Std": round(f1_s, 2),
-                                    "F1_Score": f"{f1_m:.2f} ± {f1_s:.2f}",
-                                    "Acc_Mean": round(acc_m, 2),
-                                    "Acc_Std": round(acc_s, 2),
-                                    "Accuracy": f"{acc_m:.2f} ± {acc_s:.2f}",
-                                    "Precision_Mean": round(prec_m, 2),
-                                    "Recall_Mean": round(rec_m, 2),
-                                    "Train_Time_s": round(t_train, 2),
-                                    "Infer_Time_s": round(t_infer, 4)
-                                })
-                            except Exception as e:
-                                print(f"⚠️ Lỗi file {summary_file}: {e}")
+    for path, method, variant, backbone, run, pair, shot in cross_summary_paths(Path(K_SHOT_DIR)):
+        if run == "legacy" and not args.include_legacy:
+            continue
+        if args.eval_run and args.eval_run != run:
+            continue
+        if args.method and args.method not in (method, f"{method}_{variant}"):
+            continue
+        src, tgt = pair.split("_to_", 1)
+        try:
+            res = json.loads(path.read_text(encoding="utf-8"))
+            f1_m, f1_s, acc_m, acc_s, prec_m, rec_m, t_train, t_infer = extract_metrics(res, legacy=variant == "legacy")
+            data.append({
+                "Method": method, "Variant": variant, "Backbone": backbone, "Eval_Run": run,
+                "Source": src, "Target": tgt, "Shots": shot, "Protocol": res["protocol"],
+                "F1_Mean": round(f1_m, 2), "F1_Std": round(f1_s, 2),
+                "F1_Score": f"{f1_m:.2f} ± {f1_s:.2f}",
+                "Acc_Mean": round(acc_m, 2), "Acc_Std": round(acc_s, 2),
+                "Accuracy": f"{acc_m:.2f} ± {acc_s:.2f}",
+                "Precision_Mean": round(prec_m, 2), "Recall_Mean": round(rec_m, 2),
+                "Train_Time_s": round(t_train, 2), "Infer_Time_s": round(t_infer, 4),
+            })
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"⚠️ Lỗi file {path}: {exc}")
 
     return pd.DataFrame(data)
 
@@ -131,7 +106,7 @@ def main():
         return
 
     # Sắp xếp lại thứ tự cột
-    cols = ['Method', 'Backbone', 'Source', 'Target', 'Shots', 'Protocol',
+    cols = ['Method', 'Variant', 'Backbone', 'Eval_Run', 'Source', 'Target', 'Shots', 'Protocol',
             'F1_Score', 'Accuracy', 'Precision_Mean', 'Recall_Mean',
             'Train_Time_s', 'Infer_Time_s', 'F1_Mean', 'F1_Std', 'Acc_Mean', 'Acc_Std']
     df_new = df_new[cols]
@@ -140,14 +115,17 @@ def main():
     if args.mode == "append" and os.path.exists(OUT_FILE):
         print(f"➕ Đang ghi nối vào file hiện có: {OUT_FILE}")
         df_old = pd.read_csv(OUT_FILE)
+        for column in ('Variant', 'Eval_Run'):
+            if column not in df_old:
+                df_old[column] = 'legacy'
 
         # Loại bỏ các dòng cũ trùng Method + Backbone + Pair + Shots + Protocol để tránh duplicate
         # (Nếu bạn chạy lại cùng 1 cấu hình, nó sẽ ghi đè dòng đó thay vì thêm 1 dòng trùng)
-        merge_keys = ['Method', 'Backbone', 'Source', 'Target', 'Shots', 'Protocol']
+        merge_keys = ['Method', 'Variant', 'Backbone', 'Eval_Run', 'Source', 'Target', 'Shots', 'Protocol']
 
         # Tạo key so sánh
-        df_old['_key'] = df_old[merge_keys].astype(str).agg('_'.join, axis=1)
-        df_new['_key'] = df_new[merge_keys].astype(str).agg('_'.join, axis=1)
+        df_old['_key'] = list(df_old[merge_keys].itertuples(index=False, name=None))
+        df_new['_key'] = list(df_new[merge_keys].itertuples(index=False, name=None))
 
         # Lọc bỏ những dòng cũ đã có trong new
         df_old_filtered = df_old[~df_old['_key'].isin(df_new['_key'])].drop(columns=['_key'])
@@ -170,7 +148,7 @@ def main():
     # Chỉ lấy các dòng có F1 (tránh lỗi)
     df_pivot = df_final[df_final['F1_Mean'] > 0]
 
-    summary = df_pivot.groupby(['Shots', 'Protocol', 'Method', 'Backbone']).agg(
+    summary = df_pivot.groupby(['Shots', 'Protocol', 'Method', 'Variant', 'Backbone', 'Eval_Run']).agg(
         Avg_F1_Mean=('F1_Mean', 'mean'),
         Avg_F1_Std=('F1_Std', 'mean')
     ).reset_index()
@@ -180,7 +158,7 @@ def main():
     pivot_df = summary.pivot_table(
         values='F1_Report',
         index=['Shots', 'Protocol'],
-        columns=['Method', 'Backbone'],
+        columns=['Method', 'Variant', 'Backbone', 'Eval_Run'],
         aggfunc='first'
     )
 

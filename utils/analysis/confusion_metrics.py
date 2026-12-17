@@ -11,6 +11,8 @@ from typing import Iterable
 
 import numpy as np
 
+from utils.checkpoint_paths import cross_summary_paths
+
 
 # ---------------------------------------------------------------------------
 # Parse config string
@@ -41,7 +43,7 @@ def discover_folders(
         protocols: list[str] | None = None,
 ) -> list[dict]:
     """
-    Quét root = outputs_evaluation/cross_k_shot/<method>/<backbone>/<transfer>/<k>/<mode>/
+    Quét kết quả canonical và các thư mục historical dưới cross_k_shot.
     Trả về list dict: {method, backbone, source, target, k_shot, protocol, detailed_path}
 
     config_pairs: nếu None -> auto-discover mọi method/backbone.
@@ -110,6 +112,20 @@ def discover_folders(
                                 detailed_path=detailed,
                             )
                         )
+    for summary, method, variant, backbone, run, pair, shot in cross_summary_paths(root):
+        if summary.name != "summary.json":
+            continue  # Historical trees are already scanned above.
+        protocol_map = {"full_ft": "full_finetuning", "linear_probe": "linear_probing"}
+        protocol = protocol_map.get(summary.parent.name, summary.parent.name)
+        config = f"{variant}/{backbone}/{run}"
+        detailed = summary.parent / "detailed_all_seeds.json"
+        if protocol not in protocols or not detailed.is_file():
+            continue
+        if config_pairs is not None and (method, config) not in config_pairs:
+            continue
+        source, target = pair.split("_to_", 1)
+        found.append(dict(method=method, backbone=config, source=source, target=target,
+                          k_shot=int(shot.removesuffix("_shot")), protocol=protocol, detailed_path=detailed))
     return found
 
 

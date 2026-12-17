@@ -7,7 +7,6 @@ import hashlib
 import json
 import math
 from pathlib import Path
-import random
 import sys
 import time
 
@@ -169,6 +168,7 @@ def train_domain(args, domain, data, input_metadata, device):
     from torch.utils.data import DataLoader, TensorDataset
     from models.encoders.cnn1d import StandardSensorEncoder1D
     from models.har_classifier import HARClassifier
+    from utils.reproducibility import seed_everything, dataloader_seed_kwargs
 
     folder = args.output / 'standard' / domain / f'seed_{args.seed}'
     folder.mkdir(parents=True, exist_ok=True)
@@ -197,17 +197,11 @@ def train_domain(args, domain, data, input_metadata, device):
         if config_path.exists():
             print(f'Incomplete run: restarting {domain} from scratch with the same configuration.', flush=True)
         write_json(config_path, config)
-        random.seed(args.seed)
-        np.random.seed(args.seed)
-        torch.manual_seed(args.seed)
-        if torch.cuda.is_available():
-            torch.cuda.manual_seed_all(args.seed)
-        torch.backends.cudnn.benchmark = False
-        torch.backends.cudnn.deterministic = True
-        generator = torch.Generator().manual_seed(args.seed)
+        seed_everything(args.seed)
         train_loader = DataLoader(TensorDataset(*data['train']), batch_size=args.batch_size,
-                                  shuffle=True, generator=generator, num_workers=0)
-        val_loader = DataLoader(TensorDataset(*data['val']), batch_size=args.batch_size, shuffle=False)
+                                  shuffle=True, num_workers=0, **dataloader_seed_kwargs(args.seed))
+        val_loader = DataLoader(TensorDataset(*data['val']), batch_size=args.batch_size, shuffle=False,
+                                **dataloader_seed_kwargs(0))
         model = HARClassifier(encoder=StandardSensorEncoder1D(in_channels=6, feature_dim=128), num_classes=5).to(device)
         optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
         scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode='max', factor=0.5, patience=5)

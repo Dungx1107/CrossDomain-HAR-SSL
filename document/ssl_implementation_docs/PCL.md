@@ -31,8 +31,8 @@ diễn trước khi dùng mục tiêu prototype.
   chỉ encoder được lưu để dùng downstream.
 - **Khác với thiết lập bài báo được ghi nhận trong code:** trainer dùng AdamW và
   lịch learning rate warm-up/cosine; k-means viết bằng PyTorch thay vì FAISS;
-  số cụm mặc định được suy ra từ kích thước dữ liệu HAR; và prototype loss dùng
-  toàn bộ prototype ở mỗi mức. Đây là các lựa chọn của repository, không nên
+  số cụm mặc định được suy ra từ kích thước dữ liệu HAR; và số negative prototype
+  không vượt quá số cụm khả dụng. Đây là các lựa chọn của repository, không nên
   xem là mặc định của bài báo.
 - **Nhãn hoạt động:** không tham gia tính loss, clustering hay cập nhật model.
   Nếu file dữ liệu có nhãn, nhãn chỉ được dùng để tính NMI theo dõi chất lượng
@@ -41,7 +41,7 @@ diễn trước khi dùng mục tiêu prototype.
 ### 1.3. Pipeline tổng thể
 
 ```text
-dataset_all.pt (samples; nhãn tùy chọn, chỉ phục vụ theo dõi NMI)
+train.pt miền nguồn (samples; nhãn tùy chọn, chỉ phục vụ theo dõi NMI)
         |
         v
 PCLDatasetWrapper: weak view, strong view, sample index
@@ -132,7 +132,7 @@ negative. `TAU` mặc định là `0.2`.
 
 Ở mức clustering `m`, `c_j^m` là prototype thứ `j`, `s_i^m` là assignment của
 mẫu `i`, và `φ_j^m` là density/temperature của prototype đó. Loss ở mỗi mức là
-cross-entropy trên toàn bộ prototypes:
+cross-entropy trên các cột được chọn. Mặc định `PROTO_MODE="reference"` theo [Salesforce](https://github.com/salesforce/PCL/blob/30682fe/pcl/builder.py): B cột đầu theo thứ tự mẫu, giữ cả ID trùng; lấy thêm tối đa `queue_size` cụm ngoài batch không hoàn lại. Target là chỉ số hàng i. Tổng theo j bên dưới tính cả cột trùng. Với `"full"`, mỗi cụm có một cột và target là ID cụm:
 
 $$
 L_{proto}^{m} = -\frac{1}{B}\sum_i \log
@@ -154,12 +154,12 @@ Trong warm-up, chưa có prototype nên loss chỉ là `L_inst`.
   `CLUSTER_SIZES=(200, 100, 50)`: mỗi mức tính `round(N / size_m)`, giới hạn
   theo `MIN_CLUSTERS` và số mẫu, sau đó loại giá trị trùng và sắp xếp tăng dần.
   Có thể truyền `--num_clusters` để đặt trực tiếp `K` cho các mức.
-- K-means Lloyd chạy `KMEANS_ITERS=20` vòng. Khoảng cách gán cụm là L2; các
+- K-means Lloyd chạy `KMEANS_N_INIT=5` lần, mỗi lần `KMEANS_ITERS=20` vòng; chọn tổng bình phương khoảng cách nhỏ nhất. Khoảng cách gán cụm là L2; các
   centroid rỗng được khởi tạo lại từ điểm dữ liệu ngẫu nhiên.
 - Density được tính từ khoảng cách L2 trung bình tới centroid chia cho
   `log(Z_c + ALPHA)`, với `Z_c` là kích thước cụm. Cụm có tối đa một điểm dùng
   density lớn nhất của cụm còn lại; density có thể được cắt theo percentile
-  `(10, 90)` rồi chuẩn hóa để trung bình bằng `TAU`.
+  `(10, 90)` rồi chặn dưới bằng epsilon của dtype và chuẩn hóa để trung bình bằng `TAU`. Nếu mọi khoảng cách bằng 0, mọi density bằng `TAU`.
 - Centroid được chuẩn hóa L2 trước khi dùng trong loss. `idx` đảm bảo assignment
   tính trên toàn dataset được tra đúng cho các batch đã shuffle.
 
@@ -361,7 +361,7 @@ hơn, nhưng cần giữ đủ danh sách `--datasets` và `--pairs` nếu mục
 
 - `loss_total = loss_inst + loss_proto`; trong các epoch warm-up, `loss_proto`
   bằng 0. `inst_acc` đo tỷ lệ positive key đứng đầu InfoNCE logits; `proto_acc`
-  là accuracy trung bình trên các mức prototype.
+  là accuracy theo cột target, trung bình trên các mức. Ở chế độ reference, cột trùng có cùng điểm nên chỉ số này không phải accuracy theo ID cụm.
 - `entropy_ratio_K*` là entropy phân phối kích thước cụm chia `ln(K)`; giá trị
   gần 1 biểu thị kích thước cụm tương đối đều, thấp hơn có thể cho thấy phân bố
   lệch hoặc cụm bị collapse. Xem thêm `size_min`, `size_max`, `num_empty`.

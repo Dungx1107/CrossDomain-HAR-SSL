@@ -32,6 +32,8 @@ class PCLConfig:
 
     # 3. K-means (E-step), chạy bằng PyTorch trên GPU
     KMEANS_ITERS = 20
+    KMEANS_N_INIT = 5
+    PROTO_MODE = "reference"  # "full": mỗi centroid một cột
 
     # 4. Momentum encoder + queue (nhánh InfoNCE)
     MOMENTUM = 0.999  # Hệ số EMA của momentum encoder (bài báo: 0.999)

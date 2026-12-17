@@ -1,9 +1,11 @@
 class CrossHARConfig:
     # 1. Hàm loss: L_total = ALPHA * L_m (MSM) + BETA * L_r (Contrastive)
-    ALPHA = 6.0  # Trọng số của Masked Sensor Modeling (dùng ở cả Stage A và Stage B).
+    ALPHA = 6.0  # Trọng số MSM ở Stage B; Stage A dùng MSM không nhân hệ số (1.0).
     BETA = 1.0  # Trọng số của Contrastive Regularization ở Stage B (Stage A ép beta = 0).
     TEMPERATURE = 0.2  # Hệ số nhiệt độ trong NT-Xent của nhánh contrastive.
     MASK_RATIO = 0.15  # Tỉ lệ mask của SegmentMaskGenerator.
+    MASK_PROB = 0.8  # Xác suất zero toàn vùng chọn của MỖI view/mẫu, không phải từng điểm.
+    REPLACE_PROB = 0.0  # Reference MaskConfig default: không thay bằng số ngẫu nhiên.
 
     # 2. Sequential Updating
     WARMUP_MSM_EPOCHS = 15  # Số epoch Stage A (chỉ MSM) trước khi sang Stage B (Joint).
@@ -25,6 +27,6 @@ class CrossHARConfig:
 # LƯU Ý
 #   - File này là config cho SSL PRETRAINING của CrossHAR.
 #   - Hyperparameter downstream (zero-shot / fine-tune) KHÔNG đặt ở đây.
-#   - Tham số của view tương phản (scale N(2, 1.1), 4 segment, jitter 0.05)
+#   - Tham số của view tương phản (scale N(2, 1.1), 1..7 random segments, jitter 0.01)
 #     vẫn nằm trong datasets/crosshar_dataset.py (chưa tách theo yêu cầu).
 # =============================================================================

@@ -33,6 +33,9 @@ class TSTCCPCLConfig:
     MIN_CLUSTERS = 2
     DENSITY_CLAMP_PERCENTILES = (10, 90)
     KMEANS_ITERS = 20
+    KMEANS_N_INIT = 5
+    PROTO_MODE = "reference"  # "full": mỗi centroid một cột
+    PROTO_NEGATIVES = 4096
 
     # 3. Lịch
     WARMUP_EPOCHS = 6  # Số epoch đầu chưa phân cụm (= TS-TCC thuần). Bài PCL: 10% tổng epoch

@@ -1,4 +1,12 @@
+> **Cập nhật triển khai:** feature maps được L2-normalize theo chiều kênh trước
+> TC cho TS-TCC và các phương pháp lai; nhánh E-step TS-TCC+PCL cũng dùng feature
+> đã chuẩn hóa. Horizon tự suy ra: `standard=3`, `tstcc=6`; backbone khác lấy
+> `max(1, floor(0.4*T_out))`. Các giá trị timestep cố định trong mô tả lịch sử bên
+> dưới được thay bằng giá trị thực tế ghi trong config của lượt chạy mới.
+
 # Tài liệu kỹ thuật: TS-TCC × SwAV (`tstcc_swav`)
+
+Pretrain dùng `train.pt` của miền nguồn; hybrid giữ selection theo train loss sau warm-up và không dùng source val.
 
 > **Phạm vi:** Tài liệu này mô tả implementation hiện tại trong repository
 > `CrossDomain-HAR-SSL`, bao gồm pretraining self-supervised và transfer
@@ -79,7 +87,7 @@ Với batch kích thước `B`, input chuẩn là `(B, 6, 128)`:
    block và trả `(B,128,8)`. Backbone `tstcc` chạy ba block TS-TCC:
    `(B,6,128) → (B,32,65) → (B,64,34) → (B,128,18)`. Encoder **không**
    global-average-pool; chiều thời gian được giữ cho TC.
-3. **Cutoff:** chọn chung `t_samples` trong
+3. **Cutoff:** lấy một mốc độc lập cho mỗi hướng trong
    `[MIN_T, T_out - TIMESTEPS - 1]`. TC cắt quá khứ `0..t` và lấy
    `K=TIMESTEPS` target tương lai `t+1..t+K`.
 4. **TC/Transformer:** feature map được transpose thành `(B, 18, 128)`.
@@ -234,7 +242,7 @@ Cấu hình mặc định là `lambda_tc=1.0`, `lambda_swav=1.0`,
 - dùng `epsilon=0.05`, nhỏ hơn sẽ làm target assignment sắc hơn và nhạy
   hơn với chênh lệch cosine.
 
-Prototype được khởi tạo `orthogonal_` và được L2-normalize trong forward.
+Prototype khởi tạo bằng `orthogonal_`, được chuẩn hóa L2 tại chỗ dưới `no_grad` trước khi tính cosine khi train. Trong `FREEZE_PROTOTYPES_EPOCHS=1` epoch đầu, trainer xóa gradient prototype trước gradient clipping và optimizer step.
 Trainer dùng **một `AdamW` với hai parameter groups**: network chịu
 `weight_decay=3e-4`, còn `ssl_model.prototypes` có `weight_decay=0`.
 Đây là tương đương về mục tiêu với việc tách optimizer network/prototype,

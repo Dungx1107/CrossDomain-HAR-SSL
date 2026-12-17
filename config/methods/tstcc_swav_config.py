@@ -9,6 +9,7 @@ TC_DEPTH, TC_HEADS, TC_MLP_DIM, GRAD_CLIP_MAX_NORM) dùng lại từ TSTCCConfig
 class TSTCCSwAVConfig:
     # --- SwAV ---
     NUM_PROTOTYPES = 45
+    FREEZE_PROTOTYPES_EPOCHS = 1
     TAU = 0.1               # nhiệt độ softmax của prediction
     EPSILON = 0.05          # nhiệt độ Sinkhorn (áp lên cosine thô)
     SINKHORN_ITERS = 3

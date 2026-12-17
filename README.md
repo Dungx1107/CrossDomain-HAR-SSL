@@ -147,14 +147,35 @@ python scripts/02_pretrain_ssl/run_pretrain_tstcc.py \
 
 python scripts/03_cross_domain/run_few_shot.py \
   --method tstcc --backbone standard --pretrain_tag train_demo \
-  --pairs uci_har:motion_sense --k_shots 10 30 50 100 \
+  --pairs uci_har:motion_sense --k_shots 10 20 30 50 80 100 \
   --seeds 42 100 2024 7 99 --epochs 40 --batch_size 16 \
-  --freeze_modes full none
+  --freeze_modes none --eval_run main
 ```
 
 `full` là **đóng băng toàn encoder / linear probing**; `none` là **full
-fine-tuning**. Runner K-shot hiện không dùng val, giữ epoch cuối; LP không
-đồng nghĩa cố định thống kê BatchNorm. Xem [quy trình chạy](docs/EXPERIMENTS.md).
+fine-tuning**. Runner mặc định full fine-tune, không dùng val và giữ epoch cuối.
+K-shot được lấy từ train của miền đích; test miền đích chỉ dùng để chấm.
+
+Cấu trúc các lượt chạy mới:
+
+```text
+checkpoints/ssl_pretrain/<method>/<variant>/<backbone>/<source>/<pretrain_run>/
+  encoder.pt, manifest.json, history.csv
+outputs_evaluation/cross_k_shot/<source>_to_<target>/<method>/<variant>/<backbone>/<eval_run>/
+  manifest.json
+  k010/full_ft/summary.json
+  k010/full_ft/confusion_matrix.png
+  k010/full_ft/seeds/42/{model_last.pt,metrics.json}
+```
+
+Ví dụ các cặp method/variant là `tstcc/base`, `tstcc/tc_lstm`,
+`tstcc/swav`, `tstcc/pcl` và `crosshar/base`. CLI giữ nguyên ID
+`--method tstcc_swav` hoặc `--method tstcc_pcl`. Với TC-LSTM, thêm
+`--tc_type lstm` khi pretrain TS-TCC và `--variant tc_lstm` khi fine-tune.
+Dùng `--tag` lúc pretrain, `--pretrain_tag` khi đọc, và `--eval_run`
+cho lượt đánh giá; mặc định đều là `default`. Chọn ID mới để không ghi đè.
+Kết quả lịch sử không di chuyển; muốn tổng hợp thêm chúng dùng
+`aggregate_k_shot.py --include_legacy`. Không dùng tag `clean_train` cho run mới.
 
 ### Supervised in-domain đầy đủ nhãn
 

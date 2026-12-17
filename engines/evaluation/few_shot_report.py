@@ -63,6 +63,8 @@ def save_k_shot_report(
         k: int,
         seed_results: Dict[int, Dict[str, Any]],
         class_names: List[str],
+        *,
+        canonical_names: bool = False,
 ) -> Dict[str, Any]:
     """
     Ghi báo cáo cho một cặp (k_shot, protocol) từ kết quả của nhiều seed.
@@ -122,7 +124,8 @@ def save_k_shot_report(
         },
         "aggregated_confusion_matrix": aggregated_cm.tolist(),
     }
-    with open(save_dir / f"summary_{display_name}_{k_shot_name}.json", "w", encoding="utf-8") as f:
+    summary_name = "summary.json" if canonical_names else f"summary_{display_name}_{k_shot_name}.json"
+    with open(save_dir / summary_name, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=4)
 
     # 3. Ảnh confusion matrix trung bình qua các seed
@@ -133,7 +136,8 @@ def save_k_shot_report(
     plt.ylabel("True Label")
     plt.xlabel("Predicted Label")
     plt.tight_layout()
-    plt.savefig(str(save_dir / "aggregated_confusion_matrix.png"), dpi=300, bbox_inches="tight")
+    matrix_name = "confusion_matrix.png" if canonical_names else "aggregated_confusion_matrix.png"
+    plt.savefig(str(save_dir / matrix_name), dpi=300, bbox_inches="tight")
     plt.close()
 
     return summary

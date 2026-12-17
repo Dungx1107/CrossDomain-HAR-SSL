@@ -25,7 +25,8 @@ class HARClassifier(nn.Module):
             num_classes: int = 5,
             feature_dim: int = 128,
             encoder: nn.Module = None,
-            classifier: nn.Module = None
+            classifier: nn.Module = None,
+            normalize_input: bool = False,
     ):
         """
         Khởi tạo mô hình HAR phân loại đa lớp.
@@ -38,6 +39,14 @@ class HARClassifier(nn.Module):
             classifier (nn.Module, optional): Head tùy chỉnh nếu muốn inject từ ngoài vào.
         """
         super().__init__()
+        # CrossHAR pretrains on instance-normalized views. Keep this transform
+        # for transfer too; otherwise the frozen encoder sees a new input scale.
+        # affine=False/track_running_stats=False add no state_dict keys.
+        self.normalize_input = normalize_input
+        self.input_normalizer = (
+            nn.InstanceNorm1d(in_channels, eps=1e-5, affine=False, track_running_stats=False)
+            if normalize_input else nn.Identity()
+        )
 
         # 1. Khung xương trích xuất đặc trưng (Backbone)
         self.encoder = encoder if encoder is not None else StandardSensorEncoder1D(
@@ -58,6 +67,6 @@ class HARClassifier(nn.Module):
             -> Encoder -> features (B, feature_dim)
             -> ClassifierHead -> logits (B, num_classes)
         """
-        features = self.encoder(x)
+        features = self.encoder(self.input_normalizer(x))
         logits = self.classifier(features)
         return logits

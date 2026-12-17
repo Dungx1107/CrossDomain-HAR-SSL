@@ -1,5 +1,21 @@
 # Tài liệu kỹ thuật: TS-TCC + LSTM + Contrastive Transformer + FFT
 
+## Cấu hình hiện hành theo Zou et al. (2022)
+
+```bash
+python scripts/02_pretrain_ssl/run_pretrain_tstcc.py --datasets uci_har \
+  --backbone tstcc_lstm --tc_type contrastive_transformer --aug fft --tag zou22
+```
+
+- Đủ ba thành phần mặc định 100 epoch, batch 128 và Adam (β₁=0.9, β₂=0.99).
+- TCCT lấy một mốc `t` chung theo Algorithm 1. TS-TCC gốc và TC-LSTM giữ hai mốc độc lập.
+- Conv–LSTM giảm `128 → 64 → 32 → 16`. Horizon mặc định là 6 theo heuristic của dự án, không phải giá trị xác nhận từ paper; có thể đặt bằng `--timesteps`.
+- TCCT tính Eq. (3) bằng raw latent. Dự đoán là query; các bước của cửa sổ tương lai cùng mẫu là ứng viên, bước tương ứng là positive. Tập ứng viên là cách diễn giải của repo.
+- FFT giữ scale phổ theo bin và Beta warp đơn điệu (chi tiết chưa được paper đặc tả); các đoạn hoán vị không rỗng.
+- Checkpoint: `checkpoints/ssl_pretrain/tstcc/tcct_fft/tstcc_lstm/uci_har/zou22/encoder.pt`. Khi fine-tune, dùng `--method tstcc --backbone tstcc_lstm --variant tcct_fft --pretrain_tag zou22`.
+
+Các ví dụ tag `lct_tcct_fft` và thư mục cũ bên dưới dùng để tra cứu kết quả lịch sử.
+
 > **Phạm vi và cách đọc:** Tài liệu mô tả implementation hiện có trong
 > repository và cách cấu hình để tạo run/tag `tstcc_lstm_lct_tcct_fft`. Đây là
 > tổ hợp các lựa chọn của TS-TCC, không phải một method ID riêng. `lct` chưa có
@@ -41,7 +57,7 @@ dataset_all.pt (samples; nhãn không đi vào loss SSL)
                       │
                       ▼
         shared TSTCCLSTMEncoder (Conv + LSTM × 3)
-        (B, 6, 128) → (B, 128, 18)
+        (B, 6, 128) → (B, 128, 16)
                       │
                       ├── TCCT weak → FFT
                       ├── TCCT FFT → weak
@@ -128,9 +144,9 @@ tensor được transpose thành `(B,T,C)` cho LSTM một chiều rồi transpos
 
 | Stage | Đầu ra conv / LSTM | Hidden size |
 |---|---|---:|
-| `stage1` | `(B,6,128) → (B,32,65)` | 32 |
-| `stage2` | `(B,32,65) → (B,64,34)` | 64 |
-| `stage3` | `(B,64,34) → (B,128,18)` | 128 |
+| `stage1` | `(B,6,128) → (B,32,64)` | 32 |
+| `stage2` | `(B,32,64) → (B,64,32)` | 64 |
+| `stage3` | `(B,64,32) → (B,128,16)` | 128 |
 
 Các LSTM đều một chiều (`bidirectional=False`) để không đưa thông tin tương lai
 vào biểu diễn của từng vị trí. `stage1..stage3` là ba child modules của encoder;
@@ -164,9 +180,9 @@ Trong code, thứ tự của FFT view là **permutation trước, sau đó scale
 
 ### 5.1. Chọn mốc thời gian và encoder context
 
-Với `z_a,z_b ∈ R^{B×T×C}` (trong đó `T=18`, `C=128` cho backbone này), model
-lấy một `t_samples` ngẫu nhiên và dùng cùng mốc đó cho hai hướng weak→FFT và
-FFT→weak. Với `K=TIMESTEPS=3`, source chọn `t` từ `[0, T-K-1]`; ba vị trí sau
+Với `z_a,z_b ∈ R^{B×T×C}` (trong đó `T=16`, `C=128` cho backbone này), model
+lấy một mốc ngẫu nhiên chung cho hai hướng weak→FFT và FFT→weak.
+Với horizon `K` theo backbone, source chọn `t` từ `[0, T-K-1]`; K vị trí sau
 `t` là các target tương lai.
 
 Ở mỗi hướng, module:
@@ -189,22 +205,21 @@ Trong `TCContrastiveTransformer.forward(features_aug1, features_aug2)`:
   Transformer Decoder;
 - Decoder cross-attend tới hidden sequence của A, sau đó `out_proj` đưa kết quả
   về 128 chiều;
-- với mỗi bước `k`, logits là tích vô hướng giữa target tương lai A và các
-  prediction trong batch. Đường chéo là positive cùng mẫu; mẫu khác trong batch
-  tạo negative. Code cộng `LogSoftmax` ở đường chéo qua K bước và chia cho `B×K`.
+- với mỗi prediction, logits là tích vô hướng với các latent tương lai của **cùng mẫu**.
+  Đường chéo theo hai trục thời gian là positive. Loss trung bình qua `B×K`.
 
 Viết gọn theo phép tính trong code:
 
 $$
 P^A = W_o\,\mathrm{Decoder}(\mathrm{Embed}(Z^B_{t+1:t+K}),H_A),
 \qquad
-S_k = Z^A_{t+k}(P^A_{t+k})^\top,
+S_i = P^A_i(Z^A_{i,t+1:t+K})^\top,
 $$
 
 $$
 \mathcal{L}^{A,B}_{TC}
 =-\frac{1}{BK}\sum_{k=1}^{K}\sum_{i=1}^{B}
-\log\mathrm{softmax}(S_k)_{ii}.
+\log\mathrm{softmax}(S_i)_{kk}.
 $$
 
 `TSTCCModel` gọi module hai lần, đổi vai trò A/B, rồi cộng hai loss. Ký hiệu
@@ -216,8 +231,7 @@ $$
 +\mathcal{L}^{A=F,B=W}_{TC}.
 $$
 
-Trong loss temporal hiện tại không có temperature scaling hoặc chuẩn hóa cosine
-hiển thị tại bước tạo `S_k`; đây là raw dot product của latent/prediction.
+Không dùng temperature hay cosine normalization cho Eq. (3); đây là raw dot product của latent/prediction.
 
 ### 5.3. Contextual Contrasting và tổng loss
 
@@ -242,7 +256,7 @@ dùng batch lớn hơn 1. Với benchmark chính, lệnh dưới dùng batch 128
 | `backbone` | CLI: `standard` | Cấu hình thí nghiệm: `tstcc_lstm`. |
 | `tc_type` | CLI: `transformer` | Cấu hình thí nghiệm: `contrastive_transformer`. |
 | `aug` | `original` | Cấu hình thí nghiệm: `fft`. |
-| `TIMESTEPS` | 3 | Số bước latent tương lai K. |
+| `--timesteps` | Tự suy ra (6 cho `tstcc_lstm`) | Horizon K, không được cố định từ paper. |
 | TC hidden/depth/heads/MLP | 64 / 4 / 4 / 64 | Hidden size, Transformer Encoder, attention heads, FFN. |
 | Decoder depth | 4 | `TC_DEC_DEPTH`; không có CLI flag riêng. |
 | TC dropout | 0.1 | Dùng trong Transformer Encoder/Decoder TCCT. |
@@ -252,11 +266,11 @@ dùng batch lớn hơn 1. Với benchmark chính, lệnh dưới dùng batch 128
 | FFT `max_seg`, `alpha` | 8, 0.5 | CLI có `--fft_max_seg`, `--fft_alpha`. |
 | FFT scale `loc`, `sigma` | 2.0, 1.1 | Lấy từ `TSTCCConfig`, không có CLI flag. |
 | Weak-view jitter sigma | 0.8 | Lấy từ `TSTCCConfig`. |
-| Epochs / batch size | 60 / 64 | CLI có `--epochs`, `--batch_size`; benchmark ví dụ đặt 100/128. |
+| Epochs / batch size | 100 / 128 cho đủ bộ Zou | Cấu hình khác mặc định 60 / 64. Có thể ghi đè bằng CLI. |
 | Learning rate / weight decay | `3e-4` / `3e-4` | Mặc định hàm `train_tstcc_encoder()`; CLI không expose hai flag này. |
 | Gradient clipping | max norm 2.0 | Áp dụng sau backward. |
 
-`run_pretrain_tstcc.py` chưa có cờ seed. Augmentation, lấy mốc `t` và model
+`run_pretrain_tstcc.py` có cờ `--seed`. Augmentation, lấy mốc `t` và model
 khởi tạo có thành phần ngẫu nhiên, do đó không nên kỳ vọng run lặp lại bitwise
 giống nhau chỉ dựa trên cùng lệnh.
 
@@ -414,17 +428,12 @@ với notebook, kiểm tra trước trong
    bằng chứng module đã chạy.
 2. **Đầu vào Decoder:** `TCContrastiveTransformer` dùng latent tương lai của
    view B làm `tgt`, trong khi loss so output với latent tương lai của view A.
-   Đây là hành vi cụ thể trong code, không phải dự đoán chỉ từ context quá khứ;
-   cần so lại với sơ đồ/Algorithm 1 của paper trước khi gọi là faithful
-   reproduction.
+   Đây là ghép chéo theo Eq. (2) và Algorithm 1, không phải dự đoán chỉ từ quá khứ.
 3. **Objective TCCT:** logits dùng raw dot product, không có temperature hoặc
    normalize ở đoạn temporal loss. Nếu paper yêu cầu scaling khác, implementation
    hiện tại có thể lệch.
-4. **Paper so với repo:** code Conv-LSTM giữ temporal lengths `65/34/18` để tương
-   thích encoder TS-TCC; cấu hình số lớp/kích thước cũng lấy từ config project.
-   Không nên khẳng định đã sao chép chính xác mọi hyperparameter paper.
-5. **Reproducibility:** runner không cung cấp seed flag; lưu command, config JSON,
-   phiên bản PyTorch, thiết bị và số liệu nhiều seed downstream.
+4. **Paper so với repo:** Hình 3 khớp độ dài 64/32/16. Paper không đủ chi tiết để xác nhận mọi lựa chọn FFT, horizon và ứng viên của Eq. (3).
+5. **Reproducibility:** lưu seed, manifest và phiên bản PyTorch; checkpoint lịch sử 65/34/18 không tương đương run mới.
 6. **Notebook kết quả:** notebook so sánh chỉ tạo plot từ CSV đã có; nó không
    xác nhận checkpoint/tag hiện tại được tạo bởi đúng command bên trên và không
    tự xác minh số liệu metric.

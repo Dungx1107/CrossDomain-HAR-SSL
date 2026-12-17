@@ -62,7 +62,7 @@ def main():
             print(f"⚠️ Bỏ qua {ds_name}: không có trong Dataset Registry.")
             continue
 
-        data_path = DATASETS[ds_name]["all"]
+        data_path = DATASETS[ds_name]["train"]
         if not data_path.exists():
             print(f"❌ Không tìm thấy file dữ liệu: {data_path}")
             continue

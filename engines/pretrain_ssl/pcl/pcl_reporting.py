@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, Union
 import torch
 import matplotlib.pyplot as plt
 
+from utils.data_io import data_sha256
 from config.methods.pcl_config import PCLConfig
 from models.encoders.builder import build_encoder
 from utils.complexity import ComplexityAnalyzer
@@ -38,6 +39,8 @@ def build_config(
 ) -> dict:
     return {
         "data_path": str(data_path),
+        "source_train_sha256": data_sha256(data_path),
+        "checkpoint_selection": "last_epoch",
         "total_samples": total_samples,
         "in_channels": in_channels,
         "seq_len": seq_len,
@@ -49,6 +52,9 @@ def build_config(
         "num_clusters": list(num_clusters),
         "cluster_sizes_cfg": list(PCLConfig.CLUSTER_SIZES),
         "density_clamp_percentiles": list(PCLConfig.DENSITY_CLAMP_PERCENTILES),
+        "proto_mode": PCLConfig.PROTO_MODE,
+        "proto_negative_limit": queue_size,
+        "kmeans_n_init": PCLConfig.KMEANS_N_INIT,
         "kmeans_iters": PCLConfig.KMEANS_ITERS,
         "momentum": PCLConfig.MOMENTUM,
         "queue_size": queue_size,
@@ -163,7 +169,7 @@ def save_training_outputs(
 ) -> None:
     target_dir = Path(target_dir)
 
-    save_history_csv(history, target_dir / "loss_history.csv")
+    save_history_csv(history, target_dir / "history.csv")
     plot_pcl_history(
         history, target_dir / "loss_curve.png",
         title=f"{backbone_type.upper()} on {dataset_name}",

@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +26,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from utils.checkpoint_paths import cross_summary_paths
 
 DOMAIN_ALIASES = {
     "motionsense": "motion_sense",
@@ -58,23 +62,38 @@ def shot_value(value: str) -> int | None:
     return int(match.group(1)) if match else None
 
 
-def load_records(root: Path, experiment: str) -> list[dict[str, Any]]:
+def load_records(root: Path, experiment: str, eval_run: str = "default") -> list[dict[str, Any]]:
     """Load summary JSON files while retaining only source-to-target records."""
     records: list[dict[str, Any]] = []
-    for summary_path in sorted(root.rglob("summary_*.json")):
-        relative = summary_path.relative_to(root)
-        parts = relative.parts
-        if experiment == "direct":
-            # method / variant / source / shot / protocol / pair / summary.json
-            if len(parts) < 7:
+    if experiment == "direct":
+        inputs = []
+        for path in sorted(root.rglob("summary_*.json")):
+            parts = path.relative_to(root).parts
+            if len(parts) == 7:
+                method, variant, source, shot, protocol, pair, _ = parts
+                inputs.append((path, method, variant, source, shot, protocol, pair))
+    else:
+        inputs = []
+        for path, method, variant, backbone, run, pair, shot in cross_summary_paths(root):
+            if run != eval_run:
                 continue
-            method, variant, source, shot, protocol, pair = parts[-7:-1]
-        else:
-            # method / variant / pair / shot / protocol / summary.json
-            if len(parts) < 6:
-                continue
-            method, variant, pair, shot, protocol = parts[-6:-1]
+            if run == "legacy":
+                protocol = path.parent.name
+            else:
+                manifest = json.loads((path.parents[2] / "manifest.json").read_text(encoding="utf-8"))
+                method = manifest["method_id"]
+                family_variant = {"tstcc_swav": "swav", "tstcc_pcl": "pcl"}.get(method, "base")
+                pretrain_run = manifest["pretrain_run"]
+                if variant != family_variant:
+                    backbone = f"{backbone}_{variant}"
+                if pretrain_run != "default":
+                    backbone = f"{backbone}_{pretrain_run}"
+                protocol = {"full_ft": "full_finetuning", "linear_probe": "linear_probing"}.get(
+                    path.parent.name, path.parent.name,
+                )
+            inputs.append((path, method, backbone, None, shot, protocol, pair))
 
+    for summary_path, method, variant, source, shot, protocol, pair in inputs:
         # The direct runner also writes source_test summaries.  This explicit
         # check is the guard that keeps in-domain data out of every output.
         if pair == "source_test" or "_to_" not in pair:
@@ -240,6 +259,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--direct-root", type=Path, default=Path("outputs_evaluation/direct_transfer"))
     parser.add_argument("--cross-root", type=Path, default=Path("outputs_evaluation/cross_k_shot"))
     parser.add_argument("--output", type=Path, default=Path("outputs_evaluation/direct_vs_cross"))
+    parser.add_argument("--cross-eval-run", default="default", help="Use legacy for historical cross results")
     parser.add_argument("--compare-shot", type=int, default=100, help="Shot level used for direct-vs-cross matching.")
     parser.add_argument("--protocol", default="full_finetuning", choices=["full_finetuning", "linear_probing"])
     return parser.parse_args()
@@ -251,7 +271,7 @@ def main() -> None:
         if not root.is_dir():
             raise FileNotFoundError(f"{name} result root does not exist: {root}")
     direct = deduplicate(load_records(args.direct_root, "direct"))
-    cross = deduplicate(load_records(args.cross_root, "cross"))
+    cross = deduplicate(load_records(args.cross_root, "cross", args.cross_eval_run))
     args.output.mkdir(parents=True, exist_ok=True)
 
     direct_cross = direct[direct.protocol == args.protocol].copy()

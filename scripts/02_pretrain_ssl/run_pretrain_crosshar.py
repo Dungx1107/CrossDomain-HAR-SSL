@@ -1,7 +1,7 @@
 """
 ===============================================================================
 SCRIPT: PRETRAIN CROSSHAR (3D PERMUTATION 6X + SEQUENTIAL UPDATING)
-NẠP TRỌN VẸN 100% DỮ LIỆU MIỀN NGUỒN (dataset_all.pt)
+PRETRAIN TRÊN SOURCE TRAIN, CHỌN CHECKPOINT TRÊN SOURCE VAL
 ===============================================================================
 Script chỉ làm: CLI -> nạp dữ liệu -> dựng DataLoader -> gọi trainer.
 Đo phần cứng, thời gian, lưu mô hình, complexity đều nằm trong engine.
@@ -20,6 +20,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from utils.data_io import data_sha256
+from utils.reproducibility import seed_everything, dataloader_seed_kwargs
 from config.datasets.registry import DATASETS
 from config.datasets.base_dataset_config import BaseDatasetConfig
 from config.methods.crosshar_config import CrossHARConfig
@@ -45,13 +47,13 @@ args = parser.parse_args()
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 
-def load_dataset_all_tensor(file_path: Path) -> torch.Tensor:
+def load_source_split(file_path: Path) -> tuple[torch.Tensor, torch.Tensor]:
     if not file_path.exists():
-        raise FileNotFoundError(f"❌ Không tìm thấy file dữ liệu toàn phần: {file_path}")
+        raise FileNotFoundError(f"❌ Không tìm thấy file dữ liệu nguồn: {file_path}")
 
     data = torch.load(file_path, map_location="cpu", weights_only=True)
     X = data["samples"]
-    y = data["labels"].squeeze()
+    y = data["labels"].reshape(-1)
 
     mask = (y >= 0) & (y < CrossHARConfig.NUM_COMMON_CLASSES)
     X = X[mask]
@@ -64,17 +66,18 @@ def load_dataset_all_tensor(file_path: Path) -> torch.Tensor:
     if X.ndim == 3 and X.shape[1] == 128 and X.shape[2] == 6:
         X = X.permute(0, 2, 1)
 
-    return X
+    if len(X) == 0:
+        raise ValueError(f"Không có mẫu thuộc các lớp chung: {file_path}")
+    return X, data["subjects"].reshape(-1).unique()
 
 
 def main():
     print("=" * 90)
-    print("🌟 BẮT ĐẦU CHƯƠNG TRÌNH PRETRAIN CROSSHAR CHUẨN (100% DATASET_ALL)")
+    print("🌟 BẮT ĐẦU CHƯƠNG TRÌNH PRETRAIN CROSSHAR (SOURCE TRAIN / SOURCE VAL)")
     print(f"🔧 Backbone: {args.backbone.upper()} | Tổng Epochs: {args.epochs} | Thiết bị: {DEVICE.upper()}")
     print("=" * 90)
 
     aug3d = Physical3DAugmentation()
-    torch.manual_seed(args.seed)
     t_all = time.time()
 
     for ds_name in args.datasets:
@@ -82,16 +85,15 @@ def main():
             print(f"⚠️ Bỏ qua dataset không hợp lệ: {ds_name}")
             continue
 
-        data_path = DATASETS[ds_name]["all"]
-        # data_path = DATASETS[ds_name]["train"]
-        print(f"\n📂 Đang nạp 100% dữ liệu miền nguồn [{ds_name.upper()}]: {data_path}")
-
-        X_all = load_dataset_all_tensor(data_path)
-        print(f"   - Tổng số mẫu 100% gốc: {X_all.shape[0]}")
-
-        # Train lấy trọn vẹn 100%, Val dùng chính tập này (chưa expand) để theo dõi loss tiến trình
-        X_train = X_all
-        X_val = X_all
+        data_path = DATASETS[ds_name]["train"]
+        val_path = DATASETS[ds_name]["val"]
+        seed_everything(args.seed)
+        X_train, train_subjects = load_source_split(data_path)
+        X_val, val_subjects = load_source_split(val_path)
+        overlap = train_subjects[torch.isin(train_subjects, val_subjects)]
+        if overlap.numel():
+            raise ValueError(f"{ds_name}: source train và val trùng subject {overlap.tolist()}")
+        print(f"\n📂 {ds_name}: train={data_path} ({len(X_train)}), val={val_path} ({len(X_val)})")
 
         if args.expand_6x:
             X_train_pretrain = aug3d.expand_dataset_6x(X_train)
@@ -104,9 +106,11 @@ def main():
 
         train_loader = DataLoader(
             train_ds, batch_size=args.batch_size, shuffle=True,
-            drop_last=True if len(train_ds) >= args.batch_size else False
+            drop_last=True if len(train_ds) >= args.batch_size else False,
+            **dataloader_seed_kwargs(args.seed),
         )
-        val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False)
+        val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False,
+                                **dataloader_seed_kwargs(args.seed + 1))
 
         train_crosshar_sequential(
             train_loader=train_loader,
@@ -120,7 +124,13 @@ def main():
             learning_rate=args.lr,
             device=DEVICE,
             tag=args.tag,
-            extra_config={"seed": args.seed, "expand_6x": args.expand_6x},
+            extra_config={
+                "seed": args.seed, "expand_6x": args.expand_6x,
+                "source_train_samples_before_augmentation": len(X_train),
+                "val_data_path": str(val_path),
+                "source_val_sha256": data_sha256(val_path),
+                "checkpoint_selection": "source_val_loss_final_stage",
+            },
         )
 
     print("\n" + "=" * 90)
